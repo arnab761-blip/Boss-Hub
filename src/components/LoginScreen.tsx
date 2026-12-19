@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
   Copy,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import type { AuthStatus, User } from "../lib/api";
 import { api } from "../lib/api";
+import { COLLAPSE_PANEL, PAGE_TRANSITION, SMOOTH_EASE } from "../lib/motion";
 
 interface LoginScreenProps {
   status: AuthStatus | null;
@@ -83,12 +85,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       <button
         onClick={onToggleTheme}
         title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-        className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--bg-panel)] text-[var(--text-secondary)] shadow-sm transition hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+        className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--bg-panel)] text-[var(--text-secondary)] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:scale-95"
       >
         {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </button>
 
-      <div className="relative z-10 grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-panel)] shadow-[var(--shadow-md)] md:grid-cols-12">
+      <motion.div
+        {...PAGE_TRANSITION}
+        className="relative z-10 grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-panel)] shadow-[var(--shadow-md)] transition-colors duration-300 md:grid-cols-12"
+      >
         {/* Left brand showcase */}
         <div className="flex flex-col justify-between bg-gradient-to-br from-[#0084FF] via-[#0066FF] to-[#6D28D9] p-8 text-white md:col-span-6 md:p-10">
           <div>
@@ -144,19 +149,29 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </p>
           </div>
 
-          {displayError && (
-            <div className="mb-5 rounded-xl border border-red-500/25 bg-red-500/10 p-3.5 text-xs leading-relaxed text-red-600 dark:text-red-400">
-              <p className="font-medium">{displayError}</p>
-              {deniedEmail && (
-                <p className="mt-1 opacity-85">Attempted account: {deniedEmail}</p>
-              )}
-            </div>
-          )}
+          <AnimatePresence>
+            {displayError && (
+              <motion.div
+                {...COLLAPSE_PANEL}
+                className="mb-5 overflow-hidden rounded-xl border border-red-500/25 bg-red-500/10 text-xs leading-relaxed text-red-600 dark:text-red-400"
+              >
+                <div className="p-3.5">
+                  <p className="font-medium">{displayError}</p>
+                  {deniedEmail && (
+                    <p className="mt-1 opacity-85">Attempted account: {deniedEmail}</p>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Primary Google OAuth button */}
-          <a
+          <motion.a
+            whileHover={{ y: -2, scale: 1.01 }}
+            whileTap={{ scale: 0.985 }}
+            transition={{ duration: 0.18, ease: SMOOTH_EASE }}
             href="/api/auth/google"
-            className={`flex w-full items-center justify-center gap-3 rounded-xl border border-[var(--border-color)] bg-white px-4 py-3 text-sm font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 active:scale-[0.99] dark:bg-zinc-100 dark:hover:bg-white ${
+            className={`flex w-full items-center justify-center gap-3 rounded-xl border border-[var(--border-color)] bg-white px-4 py-3 text-sm font-semibold text-zinc-800 shadow-sm transition-colors duration-200 hover:bg-zinc-50 dark:bg-zinc-100 dark:hover:bg-white ${
               status && !status.googleConfigured ? "opacity-75" : ""
             }`}
           >
@@ -179,33 +194,40 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               />
             </svg>
             Continue with Google
-          </a>
+          </motion.a>
 
           {/* Show setup info if Google OAuth secrets aren't added yet */}
-          {status && !status.googleConfigured && (
-            <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-300">
-              <p className="font-semibold">Google OAuth Setup Needed</p>
-              <p className="mt-1 opacity-90">
-                Add <code className="font-mono">GOOGLE_CLIENT_ID</code> and{" "}
-                <code className="font-mono">GOOGLE_CLIENT_SECRET</code> in Cloudflare Worker
-                Secrets (or <code className="font-mono">.dev.vars</code> locally) with this
-                redirect URI:
-              </p>
-              <div className="mt-2 flex items-center gap-2 rounded-lg bg-black/5 px-2.5 py-1.5 dark:bg-white/5">
-                <code className="truncate font-mono text-[11px] flex-1">
-                  {status.callbackUrl}
-                </code>
-                <button
-                  type="button"
-                  onClick={copyCallback}
-                  className="shrink-0 rounded p-1 hover:bg-black/10 dark:hover:bg-white/10"
-                  title="Copy Redirect URI"
-                >
-                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                </button>
-              </div>
-            </div>
-          )}
+          <AnimatePresence>
+            {status && !status.googleConfigured && (
+              <motion.div
+                {...COLLAPSE_PANEL}
+                className="mt-4 overflow-hidden rounded-xl border border-amber-500/25 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-300"
+              >
+                <div className="p-3.5">
+                  <p className="font-semibold">Google OAuth Setup Needed</p>
+                  <p className="mt-1 opacity-90">
+                    Add <code className="font-mono">GOOGLE_CLIENT_ID</code> and{" "}
+                    <code className="font-mono">GOOGLE_CLIENT_SECRET</code> in Cloudflare Worker
+                    Secrets (or <code className="font-mono">.dev.vars</code> locally) with this
+                    redirect URI:
+                  </p>
+                  <div className="mt-2 flex items-center gap-2 rounded-lg bg-black/5 px-2.5 py-1.5 dark:bg-white/5">
+                    <code className="truncate font-mono text-[11px] flex-1">
+                      {status.callbackUrl}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={copyCallback}
+                      className="shrink-0 rounded p-1 transition-all duration-200 hover:scale-105 hover:bg-black/10 dark:hover:bg-white/10"
+                      title="Copy Redirect URI"
+                    >
+                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Localhost-only preview login */}
           {status?.devLoginEnabled && (
@@ -219,7 +241,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   type="button"
                   disabled={devLoading !== null}
                   onClick={() => handleDevLogin("arnab.rts761@gmail.com", "Arnab", "admin")}
-                  className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] disabled:opacity-50"
+                  className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] disabled:opacity-50"
                 >
                   {devLoading === "arnab.rts761@gmail.com" ? "Signing in..." : "Enter as Arnab"}
                 </button>
@@ -227,7 +249,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   type="button"
                   disabled={devLoading !== null}
                   onClick={() => handleDevLogin("rafi.boss@local.test", "Rafi Boss", "admin")}
-                  className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] disabled:opacity-50"
+                  className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] disabled:opacity-50"
                 >
                   {devLoading === "rafi.boss@local.test" ? "Signing in..." : "Enter as Rafi Boss"}
                 </button>
@@ -239,7 +261,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             Protected with HttpOnly server sessions on Cloudflare D1 &amp; Durable Objects.
           </p>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

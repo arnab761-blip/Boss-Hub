@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import {
   Download,
   ExternalLink,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import type { Channel, FileItem, Message, SourceTag, User } from "../lib/api";
 import { SOURCE_META, api, formatBytes, formatFullDateTime } from "../lib/api";
+import { MODAL_BACKDROP, MODAL_CARD } from "../lib/motion";
 
 interface VaultModalProps {
   mode: "vault" | "search";
@@ -88,16 +90,18 @@ export const VaultModal: React.FC<VaultModalProps> = ({
   }, [mode, query, channelId, typeFilter, sourceFilter]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+    <motion.div
+      {...MODAL_BACKDROP}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
-      <div
+      <motion.div
+        {...MODAL_CARD}
         className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-panel)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--border-color)] px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-5 py-4 backdrop-blur-md">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
               {mode === "vault" ? (
@@ -348,8 +352,8 @@ export const VaultModal: React.FC<VaultModalProps> = ({
               </div>
             )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
 
@@ -364,15 +368,17 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ file, onClos
   const url = `/api/files/${file.id}/content`;
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+    <motion.div
+      {...MODAL_BACKDROP}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
-      <div
+      <motion.div
+        {...MODAL_CARD}
         className="flex h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-panel)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] px-4 py-3">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-4 py-3 backdrop-blur-md">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-bold text-[var(--text-primary)]">
               {file.filename}
@@ -415,14 +421,14 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ file, onClos
               </p>
               <a
                 href={`${url}?download=1`}
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--accent-hover)]"
               >
                 <Download className="h-4 w-4" /> Download {file.filename}
               </a>
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

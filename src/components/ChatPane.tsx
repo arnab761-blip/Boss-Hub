@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   Check,
@@ -25,6 +26,7 @@ import {
   formatFullDateTime,
   parseSqlUtc,
 } from "../lib/api";
+import { COLLAPSE_PANEL, MESSAGE_ENTER, PAGE_TRANSITION, SMOOTH_EASE } from "../lib/motion";
 import { Avatar } from "./Avatar";
 
 interface ChatPaneProps {
@@ -208,8 +210,8 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
-      {/* Top Messenger-style chat header */}
-      <header className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2.5 shadow-[var(--shadow-sm)] sm:px-4">
+      {/* Top Messenger-style sticky chat header */}
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-3 py-2.5 shadow-[var(--shadow-sm)] backdrop-blur-md transition-colors duration-300 sm:px-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={onBackMobile}
@@ -255,16 +257,21 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
           <button
             onClick={onToggleInfo}
             title="Files, Pins, Tasks & Members"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--accent)] transition hover:bg-[var(--bg-hover)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--accent)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-hover)] active:scale-95"
           >
             <Info className="h-5 w-5" />
           </button>
         </div>
       </header>
 
-      {/* Message feed */}
+      {/* Message feed with smooth channel transition */}
       <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-5">
-        {messages.length === 0 ? (
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={channel.id}
+            {...PAGE_TRANSITION}
+          >
+            {messages.length === 0 ? (
           <div className="mx-auto flex max-w-md flex-col items-center justify-center py-16 text-center">
             <div
               className="flex h-16 w-16 items-center justify-center rounded-full text-white shadow-md"
@@ -311,8 +318,11 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                     </div>
                   )}
 
-                  <div
-                    className={`msg-animate group flex items-end gap-2 ${
+                  <motion.div
+                    initial={MESSAGE_ENTER.initial}
+                    animate={MESSAGE_ENTER.animate}
+                    transition={MESSAGE_ENTER.transition}
+                    className={`group flex items-end gap-2 ${
                       isSelf ? "justify-end" : "justify-start"
                     } ${isGrouped ? "mt-0.5" : "mt-3"}`}
                   >
@@ -522,26 +532,32 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                             )}
 
                             {/* Quick reaction picker popover */}
-                            {reactPickerFor === m.id && (
-                              <div
-                                className={`absolute bottom-8 z-20 flex items-center gap-0.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-panel)] px-2 py-1 shadow-lg ${
-                                  isSelf ? "right-0" : "left-0"
-                                }`}
-                              >
-                                {QUICK_REACTIONS.map((emoji) => (
-                                  <button
-                                    key={emoji}
-                                    onClick={() => {
-                                      onToggleReaction(m.id, emoji);
-                                      setReactPickerFor(null);
-                                    }}
-                                    className="rounded-full p-1 text-base transition hover:scale-125"
-                                  >
-                                    {emoji}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
+                            <AnimatePresence>
+                              {reactPickerFor === m.id && (
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.9, y: 6 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  exit={{ opacity: 0, scale: 0.9, y: 6 }}
+                                  transition={{ duration: 0.16, ease: SMOOTH_EASE }}
+                                  className={`absolute bottom-8 z-20 flex items-center gap-0.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-panel)] px-2 py-1 shadow-lg ${
+                                    isSelf ? "right-0" : "left-0"
+                                  }`}
+                                >
+                                  {QUICK_REACTIONS.map((emoji) => (
+                                    <button
+                                      key={emoji}
+                                      onClick={() => {
+                                        onToggleReaction(m.id, emoji);
+                                        setReactPickerFor(null);
+                                      }}
+                                      className="rounded-full p-1 text-base transition-transform duration-150 hover:scale-125 active:scale-95"
+                                    >
+                                      {emoji}
+                                    </button>
+                                  ))}
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
                           </div>
                         )}
                       </div>
@@ -555,7 +571,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                               <button
                                 key={r.emoji}
                                 onClick={() => onToggleReaction(m.id, r.emoji)}
-                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition ${
+                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-all duration-200 hover:scale-105 active:scale-95 ${
                                   mine
                                     ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)]"
                                     : "border-[var(--border-color)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
@@ -569,53 +585,62 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                         </div>
                       )}
                     </div>
-                  </div>
+                  </motion.div>
                 </React.Fragment>
               );
             })}
             <div ref={bottomRef} />
           </div>
         )}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {/* Composer */}
-      <div className="border-t border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2.5 sm:px-4">
-        {/* Reply / Edit / Pending File bar */}
-        {(replyTo || editing || pendingFile) && (
-          <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
-              {editing ? (
-                <Edit3 className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-              ) : pendingFile ? (
-                pendingFile.type.startsWith("image/") ? (
-                  <ImageIcon className="h-3.5 w-3.5 shrink-0 text-sky-500" />
-                ) : (
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-red-500" />
-                )
-              ) : (
-                <Reply className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-              )}
-              <span className="truncate text-[var(--text-primary)]">
-                {editing
-                  ? "Editing message"
-                  : pendingFile
-                    ? `Ready to upload: ${pendingFile.name} (${formatBytes(pendingFile.size)})`
-                    : `Replying to ${replyTo?.author_name}: ${replyTo?.body || "(file)"}`}
-              </span>
-            </div>
-            <button
-              onClick={() => {
-                setEditing(null);
-                setReplyTo(null);
-                setPendingFile(null);
-                if (editing) setText("");
-              }}
-              className="rounded-full p-0.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+      <div className="border-t border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2.5 transition-colors duration-300 sm:px-4">
+        {/* Smooth collapsible Reply / Edit / Pending File bar */}
+        <AnimatePresence>
+          {(replyTo || editing || pendingFile) && (
+            <motion.div
+              {...COLLAPSE_PANEL}
+              className="overflow-hidden"
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  {editing ? (
+                    <Edit3 className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                  ) : pendingFile ? (
+                    pendingFile.type.startsWith("image/") ? (
+                      <ImageIcon className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                    ) : (
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-red-500" />
+                    )
+                  ) : (
+                    <Reply className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                  )}
+                  <span className="truncate text-[var(--text-primary)]">
+                    {editing
+                      ? "Editing message"
+                      : pendingFile
+                        ? `Ready to upload: ${pendingFile.name} (${formatBytes(pendingFile.size)})`
+                        : `Replying to ${replyTo?.author_name}: ${replyTo?.body || "(file)"}`}
+                  </span>
+                </div>
+                <button
+                  onClick={() => {
+                    setEditing(null);
+                    setReplyTo(null);
+                    setPendingFile(null);
+                    if (editing) setText("");
+                  }}
+                  className="rounded-full p-0.5 text-[var(--text-muted)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Quick Capture source tag chips */}
         <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -656,7 +681,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             title="Attach PDF, image, or file"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--accent)] transition hover:bg-[var(--bg-hover)]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--accent)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--bg-hover)] active:scale-95"
           >
             <Paperclip className="h-5 w-5" />
           </button>
@@ -671,14 +696,14 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                 ? "Add a note about this file (optional)..."
                 : `Message ${channel.name}... (Drop PDFs here)`
             }
-            className="max-h-32 flex-1 resize-none rounded-2xl bg-[var(--bg-subtle)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition focus:ring-2 focus:ring-[var(--accent)]/40"
+            className="max-h-32 flex-1 resize-none rounded-2xl bg-[var(--bg-subtle)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all duration-200 focus:ring-2 focus:ring-[var(--accent)]/40"
           />
 
           <button
             type="submit"
             disabled={(!text.trim() && !pendingFile) || sending || uploading}
             title="Send"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-sm transition hover:bg-[var(--accent-hover)] disabled:opacity-40"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:scale-100"
           >
             <Send className="h-4 w-4" />
           </button>

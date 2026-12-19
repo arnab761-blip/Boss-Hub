@@ -53,6 +53,11 @@ body,
   font-family: "Inter", "Hind Siliguri", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background-color: var(--bg-app);
   color: var(--text-primary);
+  -webkit-overflow-scrolling: touch;
+}
+
+body {
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* Clean custom scrollbars */
@@ -72,19 +77,4 @@ body,
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(138, 141, 145, 0.55);
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.msg-animate {
-  animation: fadeInUp 0.16s ease-out;
 }

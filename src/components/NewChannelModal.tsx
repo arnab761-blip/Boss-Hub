@@ -1,6 +1,8 @@
 import React, { useState } from "react";
+import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import { CHANNEL_COLORS } from "../lib/api";
+import { MODAL_BACKDROP, MODAL_CARD } from "../lib/motion";
 
 interface NewChannelModalProps {
   onClose: () => void;
@@ -32,11 +34,13 @@ export const NewChannelModal: React.FC<NewChannelModalProps> = ({ onClose, onCre
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+    <motion.div
+      {...MODAL_BACKDROP}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
-      <form
+      <motion.form
+        {...MODAL_CARD}
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-panel)] p-5 shadow-2xl"
@@ -142,12 +146,12 @@ export const NewChannelModal: React.FC<NewChannelModalProps> = ({ onClose, onCre
           <button
             type="submit"
             disabled={!name.trim() || saving}
-            className="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+            className="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-50"
           >
             {saving ? "Creating..." : "Create Project"}
           </button>
         </div>
-      </form>
-    </div>
+      </motion.form>
+    </motion.div>
   );
 };

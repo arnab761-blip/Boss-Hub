@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useMemo } from "react";
+import { motion } from "framer-motion";
 import {
   FolderArchive,
   Hash,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import type { Channel, OnlineUser, User } from "../lib/api";
 import { formatShortTime } from "../lib/api";
+import { SMOOTH_EASE } from "../lib/motion";
 import { Avatar } from "./Avatar";
 
 interface SidebarProps {
@@ -49,16 +51,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [filter, setFilter] = React.useState("");
 
-  const filteredChannels = channels.filter(
-    (c) =>
-      c.name.toLowerCase().includes(filter.toLowerCase()) ||
-      c.description.toLowerCase().includes(filter.toLowerCase())
-  );
+  const filteredChannels = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    if (!q) return channels;
+    return channels.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.description.toLowerCase().includes(q)
+    );
+  }, [channels, filter]);
 
   return (
-    <aside className="flex h-full w-full flex-col border-r border-[var(--border-color)] bg-[var(--bg-panel)] md:w-[320px] md:shrink-0">
-      {/* Top Messenger-style header */}
-      <div className="flex items-center justify-between px-4 pb-3 pt-4">
+    <aside className="flex h-full w-full flex-col border-r border-[var(--border-color)] bg-[var(--bg-panel)] transition-colors duration-300 md:w-[320px] md:shrink-0">
+      {/* Top Messenger-style sticky header */}
+      <div className="sticky top-0 z-10 flex items-center justify-between bg-[var(--bg-panel)]/90 px-4 pb-3 pt-4 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0">
           <img src="/icon.svg" alt="Boss Hub" className="h-8 w-8 shrink-0" />
           <div className="min-w-0">
@@ -80,21 +86,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             onClick={onOpenVault}
             title="Central File & PDF Vault"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition hover:bg-[var(--bg-hover)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--bg-hover)] active:scale-95"
           >
             <FolderArchive className="h-4 w-4" />
           </button>
           <button
             onClick={onOpenNewChannel}
             title="New Project / Chat"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition hover:bg-[var(--bg-hover)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--bg-hover)] active:scale-95"
           >
             <Plus className="h-4 w-4" />
           </button>
           <button
             onClick={onToggleTheme}
             title={darkMode ? "Light Mode" : "Dark Mode"}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition hover:bg-[var(--bg-hover)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--bg-hover)] active:scale-95"
           >
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -117,7 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             onClick={onOpenSearch}
             title="Global Search (Ctrl+K)"
-            className="shrink-0 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-2.5 py-2 text-[11px] font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+            className="shrink-0 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-2.5 py-2 text-[11px] font-medium text-[var(--text-secondary)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:scale-95"
           >
             ⌘K
           </button>
@@ -156,10 +162,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {filteredChannels.map((ch) => {
             const active = ch.id === activeChannelId;
             return (
-              <button
+              <motion.button
+                layout="position"
+                transition={{ duration: 0.18, ease: SMOOTH_EASE }}
+                whileHover={{ x: 2 }}
+                whileTap={{ scale: 0.985 }}
                 key={ch.id}
                 onClick={() => onSelectChannel(ch.id)}
-                className={`group flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${
+                className={`group flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 ${
                   active
                     ? "bg-[var(--bg-active)]"
                     : "hover:bg-[var(--bg-hover)]"
@@ -219,7 +229,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </div>
                   </div>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
 
@@ -248,14 +258,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             onClick={onOpenSettings}
             title="Workspace Settings & Members"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:scale-95"
           >
             <Settings className="h-4 w-4" />
           </button>
           <button
             onClick={onLogout}
             title="Logout"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition hover:bg-red-500/12 hover:text-red-500"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition-all duration-200 hover:scale-105 hover:bg-red-500/12 hover:text-red-500 active:scale-95"
           >
             <LogOut className="h-4 w-4" />
           </button>

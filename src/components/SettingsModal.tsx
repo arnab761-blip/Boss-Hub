@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import {
   Check,
   Copy,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import type { AllowedEmail, AuthStatus, SessionItem, User, WorkspaceInfo } from "../lib/api";
 import { api, formatFullDateTime } from "../lib/api";
+import { MODAL_BACKDROP, MODAL_CARD } from "../lib/motion";
 import { Avatar } from "./Avatar";
 
 interface SettingsModalProps {
@@ -143,16 +145,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+    <motion.div
+      {...MODAL_BACKDROP}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
-      <div
+      <motion.div
+        {...MODAL_CARD}
         className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-panel)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--border-color)] px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-5 py-4 backdrop-blur-md">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
               <Shield className="h-5 w-5" />
@@ -407,7 +411,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

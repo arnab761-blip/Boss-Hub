@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { ChatPane } from "./components/ChatPane";
 import { LoginScreen } from "./components/LoginScreen";
 import { NewChannelModal } from "./components/NewChannelModal";
@@ -19,6 +20,7 @@ import type {
   WorkspaceInfo,
 } from "./lib/api";
 import { api } from "./lib/api";
+import { MODAL_BACKDROP, PAGE_TRANSITION, SMOOTH_EASE } from "./lib/motion";
 
 export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -318,10 +320,18 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
 
-  const activeChannel = channels.find((c) => c.id === activeChannelId) ?? null;
-  const typingUsers = Object.values(typingMap)
-    .filter((t) => t.channelId === activeChannelId)
-    .map((t) => t.name.split(" ")[0]);
+  const activeChannel = useMemo(
+    () => channels.find((c) => c.id === activeChannelId) ?? null,
+    [channels, activeChannelId]
+  );
+
+  const typingUsers = useMemo(
+    () =>
+      Object.values(typingMap)
+        .filter((t) => t.channelId === activeChannelId)
+        .map((t) => t.name.split(" ")[0]),
+    [typingMap, activeChannelId]
+  );
 
   async function handleLoggedIn(u: User) {
     window.history.replaceState({}, "", "/");
@@ -494,149 +504,194 @@ export default function App() {
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
   }
 
-  if (booting) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-[var(--bg-app)]">
-        <div className="flex flex-col items-center gap-3">
-          <img src="/icon.svg" alt="Boss Hub" className="h-12 w-12 animate-pulse" />
-          <p className="text-xs font-medium text-[var(--text-muted)]">Loading Boss Hub...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <LoginScreen
-        status={authStatus}
-        authError={authError}
-        deniedEmail={deniedEmail}
-        darkMode={darkMode}
-        onToggleTheme={() => setDarkMode((d) => !d)}
-        onLoggedIn={handleLoggedIn}
-      />
-    );
-  }
+  const viewKey = booting ? "booting" : !user ? "login" : "workspace";
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[var(--bg-app)]">
-      {/* Left Sidebar (hidden on small screens when viewing chat) */}
-      <div className={`${showMobileChat ? "hidden md:flex" : "flex"} h-full w-full md:w-auto`}>
-        <Sidebar
-          workspaceName={workspace.name}
-          user={user}
-          channels={channels}
-          activeChannelId={activeChannelId}
-          onlineUsers={onlineUsers}
-          darkMode={darkMode}
-          connected={wsConnected}
-          onSelectChannel={handleSelectChannel}
-          onOpenNewChannel={() => setModal("new-channel")}
-          onOpenSearch={() => setModal("search")}
-          onOpenVault={() => setModal("vault")}
-          onOpenSettings={() => setModal("settings")}
-          onToggleTheme={() => setDarkMode((d) => !d)}
-          onLogout={handleLogout}
-        />
-      </div>
-
-      {/* Main Chat Pane */}
-      <div className={`${showMobileChat ? "flex" : "hidden md:flex"} h-full min-w-0 flex-1`}>
-        <ChatPane
-          channel={activeChannel}
-          messages={messages}
-          pinnedCount={pinned.length}
-          currentUser={user}
-          typingUsers={typingUsers}
-          uploading={uploading}
-          onBackMobile={() => setShowMobileChat(false)}
-          onToggleInfo={() => setShowRightPanel((v) => !v)}
-          onOpenPinned={() => {
-            setShowRightPanel(true);
-            setRightTab("pinned");
-          }}
-          onSendMessage={handleSendMessage}
-          onUploadFile={handleUploadFile}
-          onEditMessage={handleEditMessage}
-          onDeleteMessage={handleDeleteMessage}
-          onTogglePin={handleTogglePin}
-          onToggleReaction={handleToggleReaction}
-          onTyping={handleTyping}
-          onPreviewFile={setPreviewFile}
-        />
-      </div>
-
-      {/* Right Info Panel (Files, Pinned, Tasks, Members) */}
-      {showRightPanel && (
-        <div className="fixed inset-0 z-30 flex justify-end bg-black/40 lg:static lg:z-auto lg:bg-transparent">
-          <div className="h-full w-full max-w-xs lg:max-w-none">
-            <RightPanel
-              channel={activeChannel}
-              activeTab={rightTab}
-              files={channelFiles}
-              pinned={pinned}
-              tasks={tasks}
-              members={members}
-              onlineUsers={onlineUsers}
-              currentUser={user}
-              onChangeTab={setRightTab}
-              onClose={() => setShowRightPanel(false)}
-              onPreviewFile={setPreviewFile}
-              onDeleteFile={handleDeleteFile}
-              onUnpinMessage={(id) => handleTogglePin(id, false)}
-              onCreateTask={handleCreateTask}
-              onUpdateTaskStatus={handleUpdateTaskStatus}
-              onDeleteTask={handleDeleteTask}
-              onOpenSettings={() => setModal("settings")}
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
+        {booting ? (
+          <motion.div
+            key="booting"
+            {...PAGE_TRANSITION}
+            className="flex h-screen items-center justify-center bg-[var(--bg-app)]"
+          >
+            <div className="flex flex-col items-center gap-3">
+              <img src="/icon.svg" alt="Boss Hub" className="h-12 w-12" />
+              <p className="text-xs font-medium text-[var(--text-muted)]">Loading Boss Hub...</p>
+            </div>
+          </motion.div>
+        ) : !user ? (
+          <motion.div key="login" {...PAGE_TRANSITION}>
+            <LoginScreen
+              status={authStatus}
+              authError={authError}
+              deniedEmail={deniedEmail}
+              darkMode={darkMode}
+              onToggleTheme={() => setDarkMode((d) => !d)}
+              onLoggedIn={handleLoggedIn}
             />
-          </div>
-        </div>
-      )}
+          </motion.div>
+        ) : (
+          <motion.div
+            key={viewKey}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+            className="flex h-screen w-screen overflow-hidden bg-[var(--bg-app)] transition-colors duration-300"
+          >
+            {/* Left Sidebar (hidden on small screens when viewing chat) */}
+            <div className={`${showMobileChat ? "hidden md:flex" : "flex"} h-full w-full md:w-auto`}>
+              <Sidebar
+                workspaceName={workspace.name}
+                user={user}
+                channels={channels}
+                activeChannelId={activeChannelId}
+                onlineUsers={onlineUsers}
+                darkMode={darkMode}
+                connected={wsConnected}
+                onSelectChannel={handleSelectChannel}
+                onOpenNewChannel={() => setModal("new-channel")}
+                onOpenSearch={() => setModal("search")}
+                onOpenVault={() => setModal("vault")}
+                onOpenSettings={() => setModal("settings")}
+                onToggleTheme={() => setDarkMode((d) => !d)}
+                onLogout={handleLogout}
+              />
+            </div>
 
-      {/* Modals */}
-      {modal === "new-channel" && (
-        <NewChannelModal onClose={() => setModal(null)} onCreate={handleCreateChannel} />
-      )}
+            {/* Main Chat Pane */}
+            <div className={`${showMobileChat ? "flex" : "hidden md:flex"} h-full min-w-0 flex-1`}>
+              <ChatPane
+                channel={activeChannel}
+                messages={messages}
+                pinnedCount={pinned.length}
+                currentUser={user}
+                typingUsers={typingUsers}
+                uploading={uploading}
+                onBackMobile={() => setShowMobileChat(false)}
+                onToggleInfo={() => setShowRightPanel((v) => !v)}
+                onOpenPinned={() => {
+                  setShowRightPanel(true);
+                  setRightTab("pinned");
+                }}
+                onSendMessage={handleSendMessage}
+                onUploadFile={handleUploadFile}
+                onEditMessage={handleEditMessage}
+                onDeleteMessage={handleDeleteMessage}
+                onTogglePin={handleTogglePin}
+                onToggleReaction={handleToggleReaction}
+                onTyping={handleTyping}
+                onPreviewFile={setPreviewFile}
+              />
+            </div>
 
-      {(modal === "vault" || modal === "search") && (
-        <VaultModal
-          mode={modal}
-          channels={channels}
-          currentUser={user}
-          storageBackend={workspace.r2Enabled ? "r2" : "d1"}
-          maxUploadBytes={workspace.maxUploadBytes}
-          onClose={() => setModal(null)}
-          onJumpToChannel={handleSelectChannel}
-          onPreviewFile={setPreviewFile}
-          onDeleteFile={handleDeleteFile}
-        />
-      )}
+            {/* Right Info Panel (Files, Pinned, Tasks, Members) */}
+            <AnimatePresence>
+              {showRightPanel && (
+                <motion.div
+                  {...MODAL_BACKDROP}
+                  className="fixed inset-0 z-30 flex justify-end bg-black/40 backdrop-blur-sm lg:static lg:z-auto lg:bg-transparent lg:backdrop-blur-none"
+                >
+                  <motion.div
+                    initial={{ opacity: 0, x: 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 24 }}
+                    transition={{ duration: 0.22, ease: SMOOTH_EASE }}
+                    className="h-full w-full max-w-xs lg:max-w-none"
+                  >
+                    <RightPanel
+                      channel={activeChannel}
+                      activeTab={rightTab}
+                      files={channelFiles}
+                      pinned={pinned}
+                      tasks={tasks}
+                      members={members}
+                      onlineUsers={onlineUsers}
+                      currentUser={user}
+                      onChangeTab={setRightTab}
+                      onClose={() => setShowRightPanel(false)}
+                      onPreviewFile={setPreviewFile}
+                      onDeleteFile={handleDeleteFile}
+                      onUnpinMessage={(id) => handleTogglePin(id, false)}
+                      onCreateTask={handleCreateTask}
+                      onUpdateTaskStatus={handleUpdateTaskStatus}
+                      onDeleteTask={handleDeleteTask}
+                      onOpenSettings={() => setModal("settings")}
+                    />
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-      {modal === "settings" && (
-        <SettingsModal
-          user={user}
-          workspace={workspace}
-          authStatus={authStatus}
-          members={members}
-          onClose={() => setModal(null)}
-          onRefreshMembers={loadMembers}
-          onWorkspaceUpdated={(next) =>
-            setWorkspace((prev) => ({ ...prev, ...next }))
-          }
-          onLoggedOut={handleLogout}
-        />
-      )}
+            {/* Modals */}
+            <AnimatePresence>
+              {modal === "new-channel" && (
+                <NewChannelModal
+                  key="modal-new-channel"
+                  onClose={() => setModal(null)}
+                  onCreate={handleCreateChannel}
+                />
+              )}
+              {(modal === "vault" || modal === "search") && (
+                <VaultModal
+                  key={`modal-${modal}`}
+                  mode={modal}
+                  channels={channels}
+                  currentUser={user}
+                  storageBackend={workspace.r2Enabled ? "r2" : "d1"}
+                  maxUploadBytes={workspace.maxUploadBytes}
+                  onClose={() => setModal(null)}
+                  onJumpToChannel={handleSelectChannel}
+                  onPreviewFile={setPreviewFile}
+                  onDeleteFile={handleDeleteFile}
+                />
+              )}
+              {modal === "settings" && (
+                <SettingsModal
+                  key="modal-settings"
+                  user={user}
+                  workspace={workspace}
+                  authStatus={authStatus}
+                  members={members}
+                  onClose={() => setModal(null)}
+                  onRefreshMembers={loadMembers}
+                  onWorkspaceUpdated={(next) =>
+                    setWorkspace((prev) => ({ ...prev, ...next }))
+                  }
+                  onLoggedOut={handleLogout}
+                />
+              )}
+            </AnimatePresence>
 
-      {previewFile && (
-        <FilePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
-      )}
+            <AnimatePresence>
+              {previewFile && (
+                <FilePreviewModal
+                  key={previewFile.id}
+                  file={previewFile}
+                  onClose={() => setPreviewFile(null)}
+                />
+              )}
+            </AnimatePresence>
 
-      {/* Toast */}
-      {toast && (
-        <div className="pointer-events-none fixed bottom-20 left-1/2 z-[70] -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl dark:bg-zinc-100 dark:text-zinc-900">
-          {toast}
-        </div>
-      )}
-    </div>
+            {/* Toast */}
+            <AnimatePresence>
+              {toast && (
+                <motion.div
+                  key="toast"
+                  initial={{ opacity: 0, y: 16, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 12, scale: 0.95 }}
+                  transition={{ duration: 0.18, ease: SMOOTH_EASE }}
+                  className="pointer-events-none fixed bottom-20 left-1/2 z-[70] -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl dark:bg-zinc-100 dark:text-zinc-900"
+                >
+                  {toast}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 }

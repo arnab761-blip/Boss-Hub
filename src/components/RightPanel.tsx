@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   CheckCircle2,
   Circle,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import type { Channel, FileItem, Message, OnlineUser, TaskItem, User } from "../lib/api";
 import { SOURCE_META, formatBytes, formatFullDateTime } from "../lib/api";
+import { TAB_CONTENT } from "../lib/motion";
 import { Avatar } from "./Avatar";
 
 export type RightTab = "files" | "pinned" | "tasks" | "members";
@@ -66,17 +68,22 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   const [taskAssignee, setTaskAssignee] = useState<string>("");
   const [addingTask, setAddingTask] = useState(false);
 
-  const onlineIds = new Set(onlineUsers.map((o) => o.userId));
+  const onlineIds = useMemo(
+    () => new Set(onlineUsers.map((o) => o.userId)),
+    [onlineUsers]
+  );
 
-  const filteredFiles = files.filter((f) => {
-    const matchName = f.filename.toLowerCase().includes(fileQuery.toLowerCase());
-    if (!matchName) return false;
-    if (fileType === "pdf") return f.mime_type === "application/pdf";
-    if (fileType === "image") return f.mime_type.startsWith("image/");
-    if (fileType === "doc")
-      return f.mime_type !== "application/pdf" && !f.mime_type.startsWith("image/");
-    return true;
-  });
+  const filteredFiles = useMemo(() => {
+    const q = fileQuery.trim().toLowerCase();
+    return files.filter((f) => {
+      if (q && !f.filename.toLowerCase().includes(q)) return false;
+      if (fileType === "pdf") return f.mime_type === "application/pdf";
+      if (fileType === "image") return f.mime_type.startsWith("image/");
+      if (fileType === "doc")
+        return f.mime_type !== "application/pdf" && !f.mime_type.startsWith("image/");
+      return true;
+    });
+  }, [files, fileQuery, fileType]);
 
   async function handleAddTask(e: React.FormEvent) {
     e.preventDefault();
@@ -91,9 +98,9 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   }
 
   return (
-    <aside className="flex h-full w-full flex-col border-l border-[var(--border-color)] bg-[var(--bg-panel)] lg:w-[320px] lg:shrink-0">
+    <aside className="flex h-full w-full flex-col border-l border-[var(--border-color)] bg-[var(--bg-panel)] transition-colors duration-300 lg:w-[320px] lg:shrink-0">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[var(--border-color)] px-4 py-3.5">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-4 py-3.5 backdrop-blur-md">
         <div className="min-w-0">
           <h2 className="truncate text-sm font-bold text-[var(--text-primary)]">
             {channel?.name || "Project Info"}
@@ -104,7 +111,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
         </div>
         <button
           onClick={onClose}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-hover)] active:scale-95"
         >
           <X className="h-4 w-4" />
         </button>
@@ -124,10 +131,10 @@ export const RightPanel: React.FC<RightPanelProps> = ({
             <button
               key={tab.id}
               onClick={() => onChangeTab(tab.id)}
-              className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 transition ${
+              className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 transition-all duration-200 ${
                 active
-                  ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                  ? "scale-110 bg-[var(--accent-soft)] text-[var(--accent)]"
+                  : "text-[var(--text-secondary)] hover:scale-105 hover:bg-[var(--bg-hover)]"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -140,8 +147,10 @@ export const RightPanel: React.FC<RightPanelProps> = ({
         })}
       </div>
 
-      {/* Content */}
+      {/* Content with smooth tab transition */}
       <div className="flex-1 overflow-y-auto p-3">
+        <AnimatePresence mode="wait">
+          <motion.div key={activeTab} {...TAB_CONTENT}>
         {activeTab === "files" && (
           <div className="space-y-3">
             <div className="relative">
@@ -441,6 +450,8 @@ export const RightPanel: React.FC<RightPanelProps> = ({
             )}
           </div>
         )}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </aside>
   );
