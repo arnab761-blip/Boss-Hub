@@ -98,9 +98,9 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   }
 
   return (
-    <aside className="aura-glass flex h-full w-full flex-col border-l border-[var(--border-color)] transition-colors duration-300 lg:w-[320px] lg:shrink-0">
+    <aside className="aura-glass flex h-full w-full flex-col border-l border-[var(--border-color)] transition-colors duration-300 lg:w-[320px] lg:shrink-0 lg:overflow-hidden lg:rounded-3xl lg:border">
       {/* Header */}
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-panel)]/65 px-4 py-3.5 backdrop-blur-md">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)] bg-white/30 px-4 py-3.5 backdrop-blur-md dark:bg-slate-900/30">
         <div className="min-w-0">
           <h2 className="truncate text-sm font-bold text-[var(--text-primary)]">
             {channel?.name || "Project Info"}

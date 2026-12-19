@@ -206,12 +206,12 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
 
   return (
     <main
-      className="aura-chat-surface flex h-full min-w-0 flex-1 flex-col transition-colors duration-300"
+      className="aura-chat-surface flex h-full min-w-0 flex-1 flex-col transition-colors duration-300 md:overflow-hidden md:rounded-3xl md:border md:border-[var(--border-color)] md:shadow-[var(--shadow-sm)]"
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
       {/* Top Messenger-style sticky chat header */}
-      <header className="aura-glass sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border-color)] px-3 py-2.5 shadow-[var(--shadow-sm)] transition-colors duration-300 sm:px-4">
+      <header className="aura-glass sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border-color)] px-3 py-2.5 transition-colors duration-300 sm:px-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={onBackMobile}
@@ -272,7 +272,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
             {...PAGE_TRANSITION}
           >
             {messages.length === 0 ? (
-          <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-3xl border border-[var(--border-color)] bg-[var(--bg-panel)]/70 px-8 py-12 text-center shadow-[var(--shadow-sm)] backdrop-blur-md mt-8">
+          <div className="aura-glass mx-auto mt-10 flex max-w-md flex-col items-center justify-center rounded-3xl border border-[var(--border-color)] px-8 py-12 text-center shadow-[var(--shadow-md)]">
             <div
               className="aura-orb flex h-16 w-16 items-center justify-center rounded-full text-white"
               style={{ backgroundColor: channel.color || "#0084FF" }}

@@ -62,9 +62,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [channels, filter]);
 
   return (
-    <aside className="aura-glass flex h-full w-full flex-col border-r border-[var(--border-color)] transition-colors duration-300 md:w-[320px] md:shrink-0">
+    <aside className="aura-glass flex h-full w-full flex-col border-r border-[var(--border-color)] transition-colors duration-300 md:w-[320px] md:shrink-0 md:overflow-hidden md:rounded-3xl md:border">
       {/* Top Messenger-style sticky header */}
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)]/60 bg-[var(--bg-panel)]/65 px-4 pb-3 pt-4 backdrop-blur-md">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)]/60 bg-white/30 px-4 pb-3 pt-4 backdrop-blur-md dark:bg-slate-900/30">
         <div className="flex items-center gap-2.5 min-w-0">
           <img src="/icon.svg" alt="Boss Hub" className="h-8 w-8 shrink-0" />
           <div className="min-w-0">
@@ -171,8 +171,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => onSelectChannel(ch.id)}
                 className={`group flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 ${
                   active
-                    ? "bg-[var(--bg-active)]"
-                    : "hover:bg-[var(--bg-hover)]"
+                    ? "aura-active-item border border-[var(--border-color)]"
+                    : "border border-transparent hover:bg-[var(--bg-hover)]"
                 }`}
               >
                 <div
@@ -242,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom current user profile bar */}
-      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-color)] bg-white/25 px-3 py-2.5 dark:bg-slate-900/25">
         <div className="flex items-center gap-2.5 min-w-0">
           <Avatar name={user.name} src={user.avatar_url} size="sm" online />
           <div className="min-w-0">
