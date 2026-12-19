@@ -147,12 +147,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   return (
     <motion.div
       {...MODAL_BACKDROP}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <motion.div
         {...MODAL_CARD}
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-panel)] shadow-2xl"
+        className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-[var(--border-color)] bg-[var(--bg-panel-solid)] shadow-2xl sm:max-h-[88dvh] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -248,19 +248,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="rafi.boss@gmail.com"
-                  className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)] sm:col-span-5"
+                  className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2.5 text-[16px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)] sm:col-span-5 sm:py-2 sm:text-xs"
                 />
                 <input
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Name (optional)"
-                  className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)] sm:col-span-3"
+                  className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2.5 text-[16px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)] sm:col-span-3 sm:py-2 sm:text-xs"
                 />
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as "member" | "admin")}
-                  className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-panel)] px-2.5 py-2 text-xs text-[var(--text-primary)] outline-none sm:col-span-2"
+                  className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-panel)] px-2.5 py-2.5 text-[16px] text-[var(--text-primary)] outline-none sm:col-span-2 sm:py-2 sm:text-xs"
                 >
                   <option value="member">Member</option>
                   <option value="admin">Admin</option>
@@ -268,7 +268,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 sm:col-span-2"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 sm:col-span-2 sm:min-h-0"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>

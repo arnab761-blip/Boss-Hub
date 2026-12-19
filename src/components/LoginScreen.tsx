@@ -76,7 +76,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   }
 
   return (
-    <div className="aura-canvas relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10">
+    <div className="aura-canvas relative flex min-h-[100dvh] flex-col items-center justify-center overflow-x-clip px-3 py-6 sm:px-4 sm:py-10">
       {/* Subtle ambient blobs */}
       <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#0084FF]/15 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-violet-500/15 blur-3xl" />
@@ -94,8 +94,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         {...PAGE_TRANSITION}
         className="relative z-10 grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-panel)] shadow-[var(--shadow-md)] transition-colors duration-300 md:grid-cols-12"
       >
-        {/* Left brand showcase */}
-        <div className="flex flex-col justify-between bg-gradient-to-br from-[#0084FF] via-[#0066FF] to-[#6D28D9] p-8 text-white md:col-span-6 md:p-10">
+        {/* Left brand showcase (compact below login on mobile so Google button is visible immediately) */}
+        <div className="order-2 flex flex-col justify-between bg-gradient-to-br from-[#0084FF] via-[#0066FF] to-[#6D28D9] p-6 text-white md:order-1 md:col-span-6 md:p-10">
           <div>
             <div className="mb-8 inline-flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm ring-1 ring-white/25">
@@ -134,8 +134,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
         </div>
 
-        {/* Right login card */}
-        <div className="flex flex-col justify-center p-8 md:col-span-6 md:p-10">
+        {/* Right login card (shown first on mobile!) */}
+        <div className="order-1 flex flex-col justify-center p-6 md:order-2 md:col-span-6 md:p-10">
           <div className="mb-6">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--accent)]">
               <Lock className="h-3 w-3" />

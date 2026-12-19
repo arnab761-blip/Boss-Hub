@@ -64,7 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside className="aura-glass flex h-full w-full flex-col border-r border-[var(--border-color)] transition-colors duration-300 md:w-[320px] md:shrink-0 md:overflow-hidden md:rounded-3xl md:border">
       {/* Top Messenger-style sticky header */}
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)]/60 bg-white/30 px-4 pb-3 pt-4 backdrop-blur-md dark:bg-slate-900/30">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--border-color)]/60 bg-white/30 px-3.5 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md dark:bg-slate-900/30 sm:px-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <img src="/icon.svg" alt="Boss Hub" className="h-8 w-8 shrink-0" />
           <div className="min-w-0">
@@ -117,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="Filter projects..."
-              className="w-full rounded-full bg-[var(--bg-subtle)] py-2 pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition focus:ring-2 focus:ring-[var(--accent)]/40"
+              className="w-full rounded-full bg-[var(--bg-subtle)] py-2 pl-9 pr-3 text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition focus:ring-2 focus:ring-[var(--accent)]/40 sm:text-sm"
             />
           </div>
           <button
@@ -132,7 +132,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Online strip (Messenger-style active users) */}
       {onlineUsers.length > 0 && (
-        <div className="flex items-center gap-3 overflow-x-auto px-4 pb-3 pt-1">
+        <div className="no-scrollbar flex items-center gap-3 overflow-x-auto px-4 pb-3 pt-1">
           {onlineUsers.map((ou) => (
             <div key={ou.userId} className="flex flex-col items-center gap-1 shrink-0">
               <Avatar name={ou.name} src={ou.avatarUrl} size="md" online />
@@ -242,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom current user profile bar */}
-      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-color)] bg-white/25 px-3 py-2.5 dark:bg-slate-900/25">
+      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-color)] bg-white/25 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] dark:bg-slate-900/25">
         <div className="flex items-center gap-2.5 min-w-0">
           <Avatar name={user.name} src={user.avatar_url} size="sm" online />
           <div className="min-w-0">

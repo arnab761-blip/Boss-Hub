@@ -105,6 +105,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
   const [editing, setEditing] = useState<Message | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [reactPickerFor, setReactPickerFor] = useState<string | null>(null);
+  const [activeActionMsgId, setActiveActionMsgId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -120,6 +121,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
     setEditing(null);
     setPendingFile(null);
     setReactPickerFor(null);
+    setActiveActionMsgId(null);
   }, [channel?.id]);
 
   function handleTextChange(val: string) {
@@ -211,17 +213,19 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
       onDrop={handleDrop}
     >
       {/* Top Messenger-style sticky chat header */}
-      <header className="aura-glass sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border-color)] px-3 py-2.5 transition-colors duration-300 sm:px-4">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <header className="aura-glass sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--border-color)] px-2.5 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] transition-colors duration-300 sm:gap-3 sm:px-4">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onBackMobile}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] hover:bg-[var(--bg-hover)] md:hidden"
+            title="Back to Chats"
+            aria-label="Back to Chats"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--accent)] transition-all duration-200 hover:bg-[var(--bg-hover)] active:scale-95 md:hidden"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
 
           <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white sm:h-10 sm:w-10"
             style={{ backgroundColor: channel.color || "#0084FF" }}
           >
             {channel.kind === "dm" ? (
@@ -337,7 +341,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
 
                     {/* Message column */}
                     <div
-                      className={`relative flex max-w-[78%] flex-col sm:max-w-[66%] ${
+                      className={`relative flex max-w-[85%] flex-col sm:max-w-[70%] ${
                         isSelf ? "items-end" : "items-start"
                       }`}
                     >
@@ -392,7 +396,12 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                             Message deleted
                           </div>
                         ) : (
-                          <div className="space-y-1.5">
+                          <div
+                            className="space-y-1.5"
+                            onClick={() =>
+                              setActiveActionMsgId((curr) => (curr === m.id ? null : m.id))
+                            }
+                          >
                             {m.body && (
                               <div
                                 className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed shadow-[var(--shadow-sm)] ${
@@ -424,13 +433,16 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                                     return (
                                       <button
                                         key={f.id}
-                                        onClick={() => onPreviewFile(f)}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          onPreviewFile(f);
+                                        }}
                                         className="block overflow-hidden rounded-2xl border border-[var(--border-color)] shadow-sm transition hover:opacity-95"
                                       >
                                         <img
                                           src={`/api/files/${f.id}/content`}
                                           alt={f.filename}
-                                          className="max-h-64 max-w-[280px] object-cover"
+                                          className="max-h-64 max-w-[min(260px,68vw)] object-cover"
                                         />
                                       </button>
                                     );
@@ -438,7 +450,8 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                                   return (
                                     <div
                                       key={f.id}
-                                      className="flex min-w-[220px] max-w-[300px] items-center gap-2.5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-2.5 shadow-sm"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="flex w-full max-w-[min(290px,74vw)] items-center gap-2.5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-2.5 shadow-sm"
                                     >
                                       <div
                                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
@@ -476,9 +489,15 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                           </div>
                         )}
 
-                        {/* Hover actions */}
+                        {/* Hover (desktop) & tap (mobile) actions */}
                         {!m.deleted_at && (
-                          <div className="relative flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                          <div
+                            className={`relative flex shrink-0 items-center gap-0.5 transition ${
+                              activeActionMsgId === m.id || reactPickerFor === m.id
+                                ? "opacity-100"
+                                : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+                            }`}
+                          >
                             <button
                               onClick={() =>
                                 setReactPickerFor(reactPickerFor === m.id ? null : m.id)
@@ -597,7 +616,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
       </div>
 
       {/* Composer */}
-      <div className="aura-glass border-t border-[var(--border-color)] px-3 py-2.5 transition-colors duration-300 sm:px-4">
+      <div className="aura-glass border-t border-[var(--border-color)] px-2.5 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] transition-colors duration-300 sm:px-4 sm:py-2.5">
         {/* Smooth collapsible Reply / Edit / Pending File bar */}
         <AnimatePresence>
           {(replyTo || editing || pendingFile) && (
@@ -642,9 +661,9 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
           )}
         </AnimatePresence>
 
-        {/* Quick Capture source tag chips */}
-        <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="text-[var(--text-muted)]">Tag:</span>
+        {/* Quick Capture source tag chips (single horizontal swipeable row on mobile) */}
+        <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px]">
+          <span className="shrink-0 text-[var(--text-muted)]">Tag:</span>
           {(["boss_hub", "messenger", "telegram", "whatsapp"] as SourceTag[]).map((tag) => {
             const active = sourceTag === tag;
             return (
@@ -652,7 +671,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                 key={tag}
                 type="button"
                 onClick={() => setSourceTag(tag)}
-                className={`rounded-full border px-2 py-0.5 font-medium transition ${
+                className={`shrink-0 rounded-full border px-2.5 py-0.5 font-medium transition-all duration-200 ${
                   active
                     ? SOURCE_META[tag].badgeClass
                     : "border-transparent bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -693,10 +712,10 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
             onKeyDown={handleKeyDown}
             placeholder={
               pendingFile
-                ? "Add a note about this file (optional)..."
-                : `Message ${channel.name}... (Drop PDFs here)`
+                ? "Add a note (optional)..."
+                : `Message ${channel.name}...`
             }
-            className="max-h-32 flex-1 resize-none rounded-2xl bg-[var(--bg-subtle)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all duration-200 focus:ring-2 focus:ring-[var(--accent)]/40"
+            className="max-h-28 min-w-0 flex-1 resize-none rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-2.5 text-[16px] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all duration-200 focus:ring-2 focus:ring-[var(--accent)]/40 sm:text-sm"
           />
 
           <button

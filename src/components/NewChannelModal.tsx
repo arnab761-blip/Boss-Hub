@@ -36,14 +36,14 @@ export const NewChannelModal: React.FC<NewChannelModalProps> = ({ onClose, onCre
   return (
     <motion.div
       {...MODAL_BACKDROP}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <motion.form
         {...MODAL_CARD}
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-panel)] p-5 shadow-2xl"
+        className="w-full max-w-md space-y-4 rounded-t-3xl border border-[var(--border-color)] bg-[var(--bg-panel-solid)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-5"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-[var(--text-primary)]">
@@ -69,7 +69,7 @@ export const NewChannelModal: React.FC<NewChannelModalProps> = ({ onClose, onCre
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Client Website Redesign"
-            className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+            className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2.5 text-[16px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)] sm:py-2 sm:text-sm"
           />
         </div>
 
@@ -82,7 +82,7 @@ export const NewChannelModal: React.FC<NewChannelModalProps> = ({ onClose, onCre
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="What PDFs and decisions live here?"
-            className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+            className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2.5 text-[16px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)] sm:py-2 sm:text-sm"
           />
         </div>
 

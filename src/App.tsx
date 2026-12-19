@@ -56,7 +56,11 @@ export default function App() {
   const [wsConnected, setWsConnected] = useState(false);
 
   const [showMobileChat, setShowMobileChat] = useState(false);
-  const [showRightPanel, setShowRightPanel] = useState(true);
+  // Only open the right info panel automatically on desktop (lg >= 1024px)
+  // so mobile users immediately see the clean chat list without an overlay blocking the screen.
+  const [showRightPanel, setShowRightPanel] = useState(
+    () => (typeof window !== "undefined" ? window.innerWidth >= 1024 : false)
+  );
   const [rightTab, setRightTab] = useState<RightTab>("files");
   const [modal, setModal] = useState<null | "new-channel" | "vault" | "search" | "settings">(null);
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
@@ -513,7 +517,7 @@ export default function App() {
           <motion.div
             key="booting"
             {...PAGE_TRANSITION}
-            className="flex h-screen items-center justify-center bg-[var(--bg-app)]"
+            className="aura-canvas flex h-[100dvh] items-center justify-center"
           >
             <div className="flex flex-col items-center gap-3">
               <img src="/icon.svg" alt="Boss Hub" className="h-12 w-12" />
@@ -538,7 +542,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-            className="aura-canvas flex h-screen w-screen overflow-hidden transition-colors duration-300 md:gap-3 md:p-3"
+            className="aura-canvas flex h-[100dvh] w-full overflow-hidden transition-colors duration-300 md:gap-3 md:p-3"
           >
             {/* Left Sidebar (hidden on small screens when viewing chat) */}
             <div className={`${showMobileChat ? "hidden md:flex" : "flex"} h-full w-full md:w-auto`}>
@@ -591,14 +595,18 @@ export default function App() {
               {showRightPanel && (
                 <motion.div
                   {...MODAL_BACKDROP}
-                  className="fixed inset-0 z-30 flex justify-end bg-black/40 backdrop-blur-sm lg:static lg:z-auto lg:bg-transparent lg:backdrop-blur-none"
+                  onClick={() => {
+                    if (window.innerWidth < 1024) setShowRightPanel(false);
+                  }}
+                  className="fixed inset-0 z-30 flex justify-end bg-black/45 backdrop-blur-sm lg:static lg:z-auto lg:bg-transparent lg:backdrop-blur-none"
                 >
                   <motion.div
                     initial={{ opacity: 0, x: 24 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: 24 }}
                     transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-                    className="h-full w-full max-w-xs lg:max-w-none"
+                    onClick={(e) => e.stopPropagation()}
+                    className="h-full w-[90vw] max-w-[340px] lg:w-auto lg:max-w-none"
                   >
                     <RightPanel
                       channel={activeChannel}

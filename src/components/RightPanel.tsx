@@ -100,7 +100,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   return (
     <aside className="aura-glass flex h-full w-full flex-col border-l border-[var(--border-color)] transition-colors duration-300 lg:w-[320px] lg:shrink-0 lg:overflow-hidden lg:rounded-3xl lg:border">
       {/* Header */}
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)] bg-white/30 px-4 py-3.5 backdrop-blur-md dark:bg-slate-900/30">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)] bg-white/30 px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] backdrop-blur-md dark:bg-slate-900/30">
         <div className="min-w-0">
           <h2 className="truncate text-sm font-bold text-[var(--text-primary)]">
             {channel?.name || "Project Info"}
@@ -148,7 +148,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
       </div>
 
       {/* Content with smooth tab transition */}
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="flex-1 overflow-y-auto p-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <AnimatePresence mode="wait">
           <motion.div key={activeTab} {...TAB_CONTENT}>
         {activeTab === "files" && (
@@ -160,7 +160,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                 value={fileQuery}
                 onChange={(e) => setFileQuery(e.target.value)}
                 placeholder="Search PDFs & files..."
-                className="w-full rounded-lg bg-[var(--bg-subtle)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:ring-2 focus:ring-[var(--accent)]/40"
+                className="w-full rounded-lg bg-[var(--bg-subtle)] py-2 pl-8 pr-3 text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:ring-2 focus:ring-[var(--accent)]/40 sm:py-1.5 sm:text-xs"
               />
             </div>
 
@@ -320,7 +320,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                 value={taskTitle}
                 onChange={(e) => setTaskTitle(e.target.value)}
                 placeholder="Add action item or decision..."
-                className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-panel)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-panel)] px-2.5 py-2 text-[16px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)] sm:py-1.5 sm:text-xs"
               />
               <div className="flex items-center gap-2">
                 <select

@@ -92,12 +92,12 @@ export const VaultModal: React.FC<VaultModalProps> = ({
   return (
     <motion.div
       {...MODAL_BACKDROP}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <motion.div
         {...MODAL_CARD}
-        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-panel)] shadow-2xl"
+        className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-[var(--border-color)] bg-[var(--bg-panel-solid)] shadow-2xl sm:max-h-[85dvh] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -143,7 +143,7 @@ export const VaultModal: React.FC<VaultModalProps> = ({
                   ? "Search by filename (e.g. invoice, contract, spec.pdf)..."
                   : "Search any word, decision, or PDF filename..."
               }
-              className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-panel)] py-2 pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent)]"
+              className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-panel)] py-2 pl-9 pr-3 text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent)] sm:text-sm"
             />
           </div>
 
@@ -370,12 +370,12 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ file, onClos
   return (
     <motion.div
       {...MODAL_BACKDROP}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-2 backdrop-blur-sm sm:p-4"
       onClick={onClose}
     >
       <motion.div
         {...MODAL_CARD}
-        className="flex h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-panel)] shadow-2xl"
+        className="flex h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-panel-solid)] shadow-2xl sm:h-[88dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-4 py-3 backdrop-blur-md">
