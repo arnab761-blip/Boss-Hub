@@ -8,6 +8,7 @@ import {
   handleLogoutAll,
 } from "./auth";
 import { ChatRoomDO } from "./durable-object";
+import { ensureSchema } from "./schema";
 import { deleteStoredFile, getFileStreamOrBytes, getMaxUploadBytes, putFileBytes } from "./storage";
 import type {
   AppEnv,
@@ -209,6 +210,7 @@ async function handleApiRequest(
   env: AppEnv,
   ctx: ExecutionContext
 ): Promise<Response> {
+  await ensureSchema(env.DB);
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method.toUpperCase();

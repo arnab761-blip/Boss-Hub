@@ -24,7 +24,6 @@
     {
       "binding": "DB",
       "database_name": "boss-hub-db",
-      "database_id": "9b4c6498-8f42-4b27-9ac3-924288291f0b",
       "migrations_dir": "migrations"
     }
   ],
