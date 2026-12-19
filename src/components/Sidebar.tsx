@@ -62,9 +62,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [channels, filter]);
 
   return (
-    <aside className="flex h-full w-full flex-col border-r border-[var(--border-color)] bg-[var(--bg-panel)] transition-colors duration-300 md:w-[320px] md:shrink-0">
+    <aside className="aura-glass flex h-full w-full flex-col border-r border-[var(--border-color)] transition-colors duration-300 md:w-[320px] md:shrink-0">
       {/* Top Messenger-style sticky header */}
-      <div className="sticky top-0 z-10 flex items-center justify-between bg-[var(--bg-panel)]/90 px-4 pb-3 pt-4 backdrop-blur-md">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)]/60 bg-[var(--bg-panel)]/65 px-4 pb-3 pt-4 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0">
           <img src="/icon.svg" alt="Boss Hub" className="h-8 w-8 shrink-0" />
           <div className="min-w-0">

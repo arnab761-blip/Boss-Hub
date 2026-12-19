@@ -3,41 +3,43 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-app: #f0f2f5;
-  --bg-panel: #ffffff;
-  --bg-subtle: #f5f6f8;
-  --bg-hover: #f2f3f5;
-  --bg-active: #e7f3ff;
-  --bg-bubble-other: #f0f2f5;
-  --bg-bubble-self: #0084ff;
-  --text-primary: #050505;
-  --text-secondary: #65676b;
-  --text-muted: #8a8d91;
-  --border-color: #e4e6eb;
+  --bg-app: #edf1f9;
+  --bg-panel: rgba(255, 255, 255, 0.78);
+  --bg-panel-solid: #ffffff;
+  --bg-subtle: rgba(241, 245, 252, 0.85);
+  --bg-hover: rgba(226, 234, 248, 0.65);
+  --bg-active: rgba(0, 132, 255, 0.13);
+  --bg-bubble-other: rgba(255, 255, 255, 0.92);
+  --bg-bubble-self: linear-gradient(135deg, #0084ff 0%, #4f46e5 100%);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-color: rgba(148, 163, 184, 0.28);
   --accent: #0084ff;
-  --accent-hover: #0073e6;
-  --accent-soft: #e7f3ff;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --accent-hover: #006fe0;
+  --accent-soft: rgba(0, 132, 255, 0.12);
+  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 18px 44px rgba(15, 23, 42, 0.1);
 }
 
 .dark {
-  --bg-app: #18191a;
-  --bg-panel: #242526;
-  --bg-subtle: #1c1d1e;
-  --bg-hover: #3a3b3c;
-  --bg-active: rgba(0, 132, 255, 0.22);
-  --bg-bubble-other: #3a3b3c;
-  --bg-bubble-self: #0084ff;
-  --text-primary: #e4e6eb;
-  --text-secondary: #b0b3b8;
-  --text-muted: #8a8d91;
-  --border-color: #3a3b3c;
-  --accent: #2e89ff;
-  --accent-hover: #4599ff;
-  --accent-soft: rgba(46, 137, 255, 0.16);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --bg-app: #0b0f1a;
+  --bg-panel: rgba(18, 24, 38, 0.76);
+  --bg-panel-solid: #141b2d;
+  --bg-subtle: rgba(30, 41, 59, 0.62);
+  --bg-hover: rgba(51, 65, 85, 0.55);
+  --bg-active: rgba(56, 139, 253, 0.2);
+  --bg-bubble-other: rgba(30, 41, 59, 0.88);
+  --bg-bubble-self: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-color: rgba(148, 163, 184, 0.16);
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.18);
+  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 20px 50px rgba(0, 0, 0, 0.5);
 }
 
 * {
@@ -58,6 +60,75 @@ body,
 
 body {
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Signature Aura-Forming Ambient Canvas (60 FPS pure CSS gradients, zero JS overhead) */
+.aura-canvas {
+  background-color: #eef2fb;
+  background-image:
+    radial-gradient(at 10% 14%, rgba(0, 132, 255, 0.22) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgba(139, 92, 246, 0.2) 0px, transparent 46%),
+    radial-gradient(at 78% 86%, rgba(6, 182, 212, 0.18) 0px, transparent 48%),
+    radial-gradient(at 18% 84%, rgba(236, 72, 153, 0.12) 0px, transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.55) 0%, transparent 72%);
+}
+
+.dark .aura-canvas {
+  background-color: #090d16;
+  background-image:
+    radial-gradient(at 12% 16%, rgba(37, 99, 235, 0.28) 0px, transparent 50%),
+    radial-gradient(at 86% 14%, rgba(124, 58, 237, 0.26) 0px, transparent 48%),
+    radial-gradient(at 76% 88%, rgba(6, 182, 212, 0.18) 0px, transparent 50%),
+    radial-gradient(at 20% 82%, rgba(236, 72, 153, 0.12) 0px, transparent 46%),
+    radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.6) 0%, transparent 75%);
+}
+
+/* Subtle architectural aura-mesh pattern for the chat area */
+.aura-chat-surface {
+  background-color: rgba(248, 250, 255, 0.42);
+  background-image:
+    radial-gradient(rgba(99, 102, 241, 0.11) 1px, transparent 1px),
+    radial-gradient(at 20% 25%, rgba(0, 132, 255, 0.1) 0px, transparent 52%),
+    radial-gradient(at 85% 78%, rgba(139, 92, 246, 0.1) 0px, transparent 50%),
+    radial-gradient(at 52% 8%, rgba(6, 182, 212, 0.08) 0px, transparent 45%);
+  background-size: 26px 26px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+.dark .aura-chat-surface {
+  background-color: rgba(11, 16, 28, 0.36);
+  background-image:
+    radial-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+    radial-gradient(at 18% 22%, rgba(59, 130, 246, 0.14) 0px, transparent 55%),
+    radial-gradient(at 82% 80%, rgba(139, 92, 246, 0.14) 0px, transparent 52%),
+    radial-gradient(at 50% 10%, rgba(20, 184, 166, 0.09) 0px, transparent 48%);
+  background-size: 26px 26px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+/* Frosted glass panel utility */
+.aura-glass {
+  background-color: var(--bg-panel);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+/* Self message gradient bubble */
+.bubble-self {
+  background: var(--bg-bubble-self);
+}
+
+/* Clean subtle aura ring for empty-state emblem */
+.aura-orb {
+  box-shadow:
+    0 12px 32px rgba(0, 132, 255, 0.28),
+    0 0 0 10px rgba(0, 132, 255, 0.08),
+    0 0 0 22px rgba(139, 92, 246, 0.05);
+}
+
+.dark .aura-orb {
+  box-shadow:
+    0 14px 36px rgba(59, 130, 246, 0.35),
+    0 0 0 10px rgba(59, 130, 246, 0.12),
+    0 0 0 24px rgba(124, 58, 237, 0.08);
 }
 
 /* Clean custom scrollbars */

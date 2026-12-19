@@ -206,12 +206,12 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
 
   return (
     <main
-      className="flex h-full min-w-0 flex-1 flex-col bg-[var(--bg-panel)]"
+      className="aura-chat-surface flex h-full min-w-0 flex-1 flex-col transition-colors duration-300"
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
       {/* Top Messenger-style sticky chat header */}
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border-color)] bg-[var(--bg-panel)]/90 px-3 py-2.5 shadow-[var(--shadow-sm)] backdrop-blur-md transition-colors duration-300 sm:px-4">
+      <header className="aura-glass sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border-color)] px-3 py-2.5 shadow-[var(--shadow-sm)] transition-colors duration-300 sm:px-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={onBackMobile}
@@ -272,9 +272,9 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
             {...PAGE_TRANSITION}
           >
             {messages.length === 0 ? (
-          <div className="mx-auto flex max-w-md flex-col items-center justify-center py-16 text-center">
+          <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-3xl border border-[var(--border-color)] bg-[var(--bg-panel)]/70 px-8 py-12 text-center shadow-[var(--shadow-sm)] backdrop-blur-md mt-8">
             <div
-              className="flex h-16 w-16 items-center justify-center rounded-full text-white shadow-md"
+              className="aura-orb flex h-16 w-16 items-center justify-center rounded-full text-white"
               style={{ backgroundColor: channel.color || "#0084FF" }}
             >
               {channel.kind === "dm" ? (
@@ -397,8 +397,8 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                               <div
                                 className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed shadow-[var(--shadow-sm)] ${
                                   isSelf
-                                    ? "rounded-br-md bg-[var(--bg-bubble-self)] text-white"
-                                    : "rounded-bl-md bg-[var(--bg-bubble-other)] text-[var(--text-primary)]"
+                                    ? "bubble-self rounded-br-md text-white"
+                                    : "rounded-bl-md border border-[var(--border-color)]/70 bg-[var(--bg-bubble-other)] text-[var(--text-primary)] backdrop-blur-sm"
                                 }`}
                               >
                                 {m.body}
@@ -597,7 +597,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
       </div>
 
       {/* Composer */}
-      <div className="border-t border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2.5 transition-colors duration-300 sm:px-4">
+      <div className="aura-glass border-t border-[var(--border-color)] px-3 py-2.5 transition-colors duration-300 sm:px-4">
         {/* Smooth collapsible Reply / Edit / Pending File bar */}
         <AnimatePresence>
           {(replyTo || editing || pendingFile) && (

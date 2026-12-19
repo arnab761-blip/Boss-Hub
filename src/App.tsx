@@ -538,7 +538,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-            className="flex h-screen w-screen overflow-hidden bg-[var(--bg-app)] transition-colors duration-300"
+            className="aura-canvas flex h-screen w-screen overflow-hidden transition-colors duration-300"
           >
             {/* Left Sidebar (hidden on small screens when viewing chat) */}
             <div className={`${showMobileChat ? "hidden md:flex" : "flex"} h-full w-full md:w-auto`}>
