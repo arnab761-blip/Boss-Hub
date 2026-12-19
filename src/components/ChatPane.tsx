@@ -1,0 +1,689 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  Download,
+  FileText,
+  Hash,
+  Image as ImageIcon,
+  Info,
+  MessageCircle,
+  Paperclip,
+  Pin,
+  Reply,
+  Send,
+  SmilePlus,
+  Trash2,
+  Edit3,
+  X,
+} from "lucide-react";
+import type { Channel, FileItem, Message, SourceTag, User } from "../lib/api";
+import {
+  QUICK_REACTIONS,
+  SOURCE_META,
+  formatBytes,
+  formatFullDateTime,
+  parseSqlUtc,
+} from "../lib/api";
+import { Avatar } from "./Avatar";
+
+interface ChatPaneProps {
+  channel: Channel | null;
+  messages: Message[];
+  pinnedCount: number;
+  currentUser: User;
+  typingUsers: string[];
+  uploading: boolean;
+  onBackMobile: () => void;
+  onToggleInfo: () => void;
+  onOpenPinned: () => void;
+  onSendMessage: (payload: {
+    body: string;
+    replyToId: string | null;
+    sourceTag: SourceTag;
+  }) => Promise<void>;
+  onUploadFile: (payload: {
+    file: File;
+    caption: string;
+    sourceTag: SourceTag;
+    replyToId: string | null;
+  }) => Promise<void>;
+  onEditMessage: (messageId: string, body: string) => Promise<void>;
+  onDeleteMessage: (messageId: string) => Promise<void>;
+  onTogglePin: (messageId: string, nextPinned: boolean) => Promise<void>;
+  onToggleReaction: (messageId: string, emoji: string) => Promise<void>;
+  onTyping: (isTyping: boolean) => void;
+  onPreviewFile: (file: FileItem) => void;
+}
+
+function shouldShowDateDivider(prev: Message | undefined, curr: Message): boolean {
+  if (!prev) return true;
+  const a = parseSqlUtc(prev.created_at);
+  const b = parseSqlUtc(curr.created_at);
+  return (
+    a.getFullYear() !== b.getFullYear() ||
+    a.getMonth() !== b.getMonth() ||
+    a.getDate() !== b.getDate()
+  );
+}
+
+function formatDateDivider(sqlDate: string): string {
+  const d = parseSqlUtc(sqlDate);
+  const today = new Date();
+  const isToday =
+    d.getFullYear() === today.getFullYear() &&
+    d.getMonth() === today.getMonth() &&
+    d.getDate() === today.getDate();
+  if (isToday) return "Today";
+  return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
+
+export const ChatPane: React.FC<ChatPaneProps> = ({
+  channel,
+  messages,
+  pinnedCount,
+  currentUser,
+  typingUsers,
+  uploading,
+  onBackMobile,
+  onToggleInfo,
+  onOpenPinned,
+  onSendMessage,
+  onUploadFile,
+  onEditMessage,
+  onDeleteMessage,
+  onTogglePin,
+  onToggleReaction,
+  onTyping,
+  onPreviewFile,
+}) => {
+  const [text, setText] = useState("");
+  const [sourceTag, setSourceTag] = useState<SourceTag>("boss_hub");
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [editing, setEditing] = useState<Message | null>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [reactPickerFor, setReactPickerFor] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [channel?.id, messages.length]);
+
+  useEffect(() => {
+    setReplyTo(null);
+    setEditing(null);
+    setPendingFile(null);
+    setReactPickerFor(null);
+  }, [channel?.id]);
+
+  function handleTextChange(val: string) {
+    setText(val);
+    onTyping(val.trim().length > 0);
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = setTimeout(() => onTyping(false), 1800);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!channel || sending || uploading) return;
+
+    if (editing) {
+      if (!text.trim()) return;
+      setSending(true);
+      try {
+        await onEditMessage(editing.id, text.trim());
+        setEditing(null);
+        setText("");
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+
+    if (pendingFile) {
+      setSending(true);
+      try {
+        await onUploadFile({
+          file: pendingFile,
+          caption: text.trim(),
+          sourceTag,
+          replyToId: replyTo?.id ?? null,
+        });
+        setPendingFile(null);
+        setText("");
+        setReplyTo(null);
+        setSourceTag("boss_hub");
+        onTyping(false);
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+
+    if (!text.trim()) return;
+    setSending(true);
+    try {
+      await onSendMessage({
+        body: text.trim(),
+        replyToId: replyTo?.id ?? null,
+        sourceTag,
+      });
+      setText("");
+      setReplyTo(null);
+      setSourceTag("boss_hub");
+      onTyping(false);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit(e);
+    }
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    const dropped = e.dataTransfer.files?.[0];
+    if (dropped) setPendingFile(dropped);
+  }
+
+  if (!channel) {
+    return (
+      <div className="flex flex-1 items-center justify-center bg-[var(--bg-panel)] p-6 text-center text-sm text-[var(--text-muted)]">
+        Select a project chat on the left to start messaging.
+      </div>
+    );
+  }
+
+  return (
+    <main
+      className="flex h-full min-w-0 flex-1 flex-col bg-[var(--bg-panel)]"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={handleDrop}
+    >
+      {/* Top Messenger-style chat header */}
+      <header className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2.5 shadow-[var(--shadow-sm)] sm:px-4">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            onClick={onBackMobile}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] hover:bg-[var(--bg-hover)] md:hidden"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+
+          <div
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
+            style={{ backgroundColor: channel.color || "#0084FF" }}
+          >
+            {channel.kind === "dm" ? (
+              <MessageCircle className="h-5 w-5" />
+            ) : (
+              <Hash className="h-5 w-5" />
+            )}
+          </div>
+
+          <div className="min-w-0">
+            <h2 className="truncate text-[15px] font-bold text-[var(--text-primary)]">
+              {channel.name}
+            </h2>
+            <p className="truncate text-[11px] text-[var(--text-muted)]">
+              {typingUsers.length > 0
+                ? `${typingUsers.join(", ")} typing...`
+                : channel.description || "Project chat & central file vault"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          {pinnedCount > 0 && (
+            <button
+              onClick={onOpenPinned}
+              title="Pinned decisions"
+              className="hidden items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-1.5 text-xs font-semibold text-amber-600 transition hover:bg-amber-500/20 dark:text-amber-400 sm:inline-flex"
+            >
+              <Pin className="h-3.5 w-3.5" />
+              {pinnedCount}
+            </button>
+          )}
+          <button
+            onClick={onToggleInfo}
+            title="Files, Pins, Tasks & Members"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--accent)] transition hover:bg-[var(--bg-hover)]"
+          >
+            <Info className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+
+      {/* Message feed */}
+      <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-5">
+        {messages.length === 0 ? (
+          <div className="mx-auto flex max-w-md flex-col items-center justify-center py-16 text-center">
+            <div
+              className="flex h-16 w-16 items-center justify-center rounded-full text-white shadow-md"
+              style={{ backgroundColor: channel.color || "#0084FF" }}
+            >
+              {channel.kind === "dm" ? (
+                <MessageCircle className="h-8 w-8" />
+              ) : (
+                <Hash className="h-8 w-8" />
+              )}
+            </div>
+            <h3 className="mt-4 text-lg font-bold text-[var(--text-primary)]">
+              {channel.name}
+            </h3>
+            <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+              {channel.description ||
+                "Start chatting here or drop a PDF/file. Everything stays searchable in one place."}
+            </p>
+            <p className="mt-3 rounded-full bg-[var(--bg-subtle)] px-3 py-1 text-[11px] text-[var(--text-muted)]">
+              Tip: Tag messages copied from Messenger / Telegram / WhatsApp below
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            {messages.map((m, idx) => {
+              const prev = messages[idx - 1];
+              const isSelf = m.user_id === currentUser.id;
+              const showDate = shouldShowDateDivider(prev, m);
+              const isGrouped =
+                !showDate &&
+                prev &&
+                prev.user_id === m.user_id &&
+                !prev.deleted_at &&
+                parseSqlUtc(m.created_at).getTime() - parseSqlUtc(prev.created_at).getTime() <
+                  5 * 60 * 1000;
+
+              return (
+                <React.Fragment key={m.id}>
+                  {showDate && (
+                    <div className="flex items-center justify-center py-3">
+                      <span className="rounded-full bg-[var(--bg-subtle)] px-3 py-1 text-[11px] font-medium text-[var(--text-muted)]">
+                        {formatDateDivider(m.created_at)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div
+                    className={`msg-animate group flex items-end gap-2 ${
+                      isSelf ? "justify-end" : "justify-start"
+                    } ${isGrouped ? "mt-0.5" : "mt-3"}`}
+                  >
+                    {/* Other user's avatar */}
+                    {!isSelf && (
+                      <div className="w-7 shrink-0">
+                        {!isGrouped && (
+                          <Avatar name={m.author_name} src={m.author_avatar} size="xs" />
+                        )}
+                      </div>
+                    )}
+
+                    {/* Message column */}
+                    <div
+                      className={`relative flex max-w-[78%] flex-col sm:max-w-[66%] ${
+                        isSelf ? "items-end" : "items-start"
+                      }`}
+                    >
+                      {/* Author name & badges */}
+                      {!isGrouped && !m.deleted_at && (
+                        <div
+                          className={`mb-1 flex items-center gap-1.5 px-1 text-[11px] ${
+                            isSelf ? "flex-row-reverse" : ""
+                          }`}
+                        >
+                          <span className="font-semibold text-[var(--text-secondary)]">
+                            {isSelf ? "You" : m.author_name}
+                          </span>
+                          <span className="text-[10px] text-[var(--text-muted)]">
+                            {formatFullDateTime(m.created_at)}
+                          </span>
+                          {m.source_tag !== "boss_hub" && (
+                            <span
+                              className={`rounded border px-1.5 py-0 text-[9px] font-semibold ${SOURCE_META[m.source_tag].badgeClass}`}
+                            >
+                              from {SOURCE_META[m.source_tag].label}
+                            </span>
+                          )}
+                          {m.is_pinned && (
+                            <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0 text-[9px] font-semibold text-amber-600 dark:text-amber-400">
+                              <Pin className="h-2.5 w-2.5" /> Pinned
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Reply quote */}
+                      {m.reply_preview && !m.deleted_at && (
+                        <div
+                          className={`mb-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] ${
+                            isSelf ? "text-right" : "text-left"
+                          }`}
+                        >
+                          <span className="font-semibold">{m.reply_preview.author_name}:</span>{" "}
+                          <span className="opacity-85">{m.reply_preview.body}</span>
+                        </div>
+                      )}
+
+                      {/* Action toolbar + bubble */}
+                      <div
+                        className={`flex items-center gap-1.5 ${
+                          isSelf ? "flex-row-reverse" : "flex-row"
+                        }`}
+                      >
+                        {m.deleted_at ? (
+                          <div className="rounded-2xl border border-dashed border-[var(--border-color)] px-3.5 py-2 text-xs italic text-[var(--text-muted)]">
+                            Message deleted
+                          </div>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {m.body && (
+                              <div
+                                className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed shadow-[var(--shadow-sm)] ${
+                                  isSelf
+                                    ? "rounded-br-md bg-[var(--bg-bubble-self)] text-white"
+                                    : "rounded-bl-md bg-[var(--bg-bubble-other)] text-[var(--text-primary)]"
+                                }`}
+                              >
+                                {m.body}
+                                {m.edited_at && (
+                                  <span
+                                    className={`ml-1.5 text-[10px] ${
+                                      isSelf ? "text-white/70" : "text-[var(--text-muted)]"
+                                    }`}
+                                  >
+                                    (edited)
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Attached files */}
+                            {m.files.length > 0 && (
+                              <div className="space-y-1.5">
+                                {m.files.map((f) => {
+                                  const isImg = f.mime_type.startsWith("image/");
+                                  const isPdf = f.mime_type === "application/pdf";
+                                  if (isImg) {
+                                    return (
+                                      <button
+                                        key={f.id}
+                                        onClick={() => onPreviewFile(f)}
+                                        className="block overflow-hidden rounded-2xl border border-[var(--border-color)] shadow-sm transition hover:opacity-95"
+                                      >
+                                        <img
+                                          src={`/api/files/${f.id}/content`}
+                                          alt={f.filename}
+                                          className="max-h-64 max-w-[280px] object-cover"
+                                        />
+                                      </button>
+                                    );
+                                  }
+                                  return (
+                                    <div
+                                      key={f.id}
+                                      className="flex min-w-[220px] max-w-[300px] items-center gap-2.5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-2.5 shadow-sm"
+                                    >
+                                      <div
+                                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                                          isPdf
+                                            ? "bg-red-500/15 text-red-500"
+                                            : "bg-violet-500/15 text-violet-500"
+                                        }`}
+                                      >
+                                        <FileText className="h-5 w-5" />
+                                      </div>
+                                      <div className="min-w-0 flex-1">
+                                        <button
+                                          onClick={() => onPreviewFile(f)}
+                                          className="block w-full truncate text-left text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent)]"
+                                        >
+                                          {f.filename}
+                                        </button>
+                                        <p className="text-[10px] text-[var(--text-muted)]">
+                                          {formatBytes(f.size_bytes)} ·{" "}
+                                          {isPdf ? "PDF Document" : "Attachment"}
+                                        </p>
+                                      </div>
+                                      <a
+                                        href={`/api/files/${f.id}/content?download=1`}
+                                        title="Download"
+                                        className="shrink-0 rounded-full p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--accent)]"
+                                      >
+                                        <Download className="h-4 w-4" />
+                                      </a>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Hover actions */}
+                        {!m.deleted_at && (
+                          <div className="relative flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                            <button
+                              onClick={() =>
+                                setReactPickerFor(reactPickerFor === m.id ? null : m.id)
+                              }
+                              title="React"
+                              className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                            >
+                              <SmilePlus className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => setReplyTo(m)}
+                              title="Reply"
+                              className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                            >
+                              <Reply className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => onTogglePin(m.id, !m.is_pinned)}
+                              title={m.is_pinned ? "Unpin" : "Pin decision"}
+                              className={`flex h-7 w-7 items-center justify-center rounded-full hover:bg-[var(--bg-hover)] ${
+                                m.is_pinned
+                                  ? "text-amber-500"
+                                  : "text-[var(--text-muted)] hover:text-amber-500"
+                              }`}
+                            >
+                              <Pin className="h-3.5 w-3.5" />
+                            </button>
+                            {(isSelf || currentUser.role === "admin") && (
+                              <>
+                                {m.body && (
+                                  <button
+                                    onClick={() => {
+                                      setEditing(m);
+                                      setText(m.body);
+                                      setReplyTo(null);
+                                    }}
+                                    title="Edit"
+                                    className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                                  >
+                                    <Edit3 className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => onDeleteMessage(m.id)}
+                                  title="Delete"
+                                  className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-red-500/12 hover:text-red-500"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </>
+                            )}
+
+                            {/* Quick reaction picker popover */}
+                            {reactPickerFor === m.id && (
+                              <div
+                                className={`absolute bottom-8 z-20 flex items-center gap-0.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-panel)] px-2 py-1 shadow-lg ${
+                                  isSelf ? "right-0" : "left-0"
+                                }`}
+                              >
+                                {QUICK_REACTIONS.map((emoji) => (
+                                  <button
+                                    key={emoji}
+                                    onClick={() => {
+                                      onToggleReaction(m.id, emoji);
+                                      setReactPickerFor(null);
+                                    }}
+                                    className="rounded-full p-1 text-base transition hover:scale-125"
+                                  >
+                                    {emoji}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Reactions row */}
+                      {m.reactions.length > 0 && !m.deleted_at && (
+                        <div className="mt-1 flex flex-wrap gap-1 px-1">
+                          {m.reactions.map((r) => {
+                            const mine = r.user_ids.includes(currentUser.id);
+                            return (
+                              <button
+                                key={r.emoji}
+                                onClick={() => onToggleReaction(m.id, r.emoji)}
+                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition ${
+                                  mine
+                                    ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)]"
+                                    : "border-[var(--border-color)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                                }`}
+                              >
+                                <span>{r.emoji}</span>
+                                <span>{r.count}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </React.Fragment>
+              );
+            })}
+            <div ref={bottomRef} />
+          </div>
+        )}
+      </div>
+
+      {/* Composer */}
+      <div className="border-t border-[var(--border-color)] bg-[var(--bg-panel)] px-3 py-2.5 sm:px-4">
+        {/* Reply / Edit / Pending File bar */}
+        {(replyTo || editing || pendingFile) && (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              {editing ? (
+                <Edit3 className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+              ) : pendingFile ? (
+                pendingFile.type.startsWith("image/") ? (
+                  <ImageIcon className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                ) : (
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-red-500" />
+                )
+              ) : (
+                <Reply className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+              )}
+              <span className="truncate text-[var(--text-primary)]">
+                {editing
+                  ? "Editing message"
+                  : pendingFile
+                    ? `Ready to upload: ${pendingFile.name} (${formatBytes(pendingFile.size)})`
+                    : `Replying to ${replyTo?.author_name}: ${replyTo?.body || "(file)"}`}
+              </span>
+            </div>
+            <button
+              onClick={() => {
+                setEditing(null);
+                setReplyTo(null);
+                setPendingFile(null);
+                if (editing) setText("");
+              }}
+              className="rounded-full p-0.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Quick Capture source tag chips */}
+        <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="text-[var(--text-muted)]">Tag:</span>
+          {(["boss_hub", "messenger", "telegram", "whatsapp"] as SourceTag[]).map((tag) => {
+            const active = sourceTag === tag;
+            return (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setSourceTag(tag)}
+                className={`rounded-full border px-2 py-0.5 font-medium transition ${
+                  active
+                    ? SOURCE_META[tag].badgeClass
+                    : "border-transparent bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {active && <Check className="mr-0.5 inline h-2.5 w-2.5" />}
+                {SOURCE_META[tag].label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Input row */}
+        <form onSubmit={handleSubmit} className="flex items-end gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) setPendingFile(f);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Attach PDF, image, or file"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--accent)] transition hover:bg-[var(--bg-hover)]"
+          >
+            <Paperclip className="h-5 w-5" />
+          </button>
+
+          <textarea
+            rows={1}
+            value={text}
+            onChange={(e) => handleTextChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={
+              pendingFile
+                ? "Add a note about this file (optional)..."
+                : `Message ${channel.name}... (Drop PDFs here)`
+            }
+            className="max-h-32 flex-1 resize-none rounded-2xl bg-[var(--bg-subtle)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition focus:ring-2 focus:ring-[var(--accent)]/40"
+          />
+
+          <button
+            type="submit"
+            disabled={(!text.trim() && !pendingFile) || sending || uploading}
+            title="Send"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-sm transition hover:bg-[var(--accent-hover)] disabled:opacity-40"
+          >
+            <Send className="h-4 w-4" />
+          </button>
+        </form>
+      </div>
+    </main>
+  );
+};

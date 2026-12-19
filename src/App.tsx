@@ -1,0 +1,642 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChatPane } from "./components/ChatPane";
+import { LoginScreen } from "./components/LoginScreen";
+import { NewChannelModal } from "./components/NewChannelModal";
+import type { RightTab } from "./components/RightPanel";
+import { RightPanel } from "./components/RightPanel";
+import { SettingsModal } from "./components/SettingsModal";
+import { Sidebar } from "./components/Sidebar";
+import { FilePreviewModal, VaultModal } from "./components/VaultModal";
+import type {
+  AuthStatus,
+  Channel,
+  FileItem,
+  Message,
+  OnlineUser,
+  SourceTag,
+  TaskItem,
+  User,
+  WorkspaceInfo,
+} from "./lib/api";
+import { api } from "./lib/api";
+
+export default function App() {
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("boss-hub-theme");
+      if (saved === "dark") return true;
+      if (saved === "light") return false;
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    } catch {
+      return false;
+    }
+  });
+
+  const [booting, setBooting] = useState(true);
+  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [workspace, setWorkspace] = useState<WorkspaceInfo>({
+    name: "Boss Hub",
+    allowPublicSignup: false,
+    r2Enabled: false,
+    maxUploadBytes: 8 * 1024 * 1024,
+  });
+
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [activeChannelId, setActiveChannelId] = useState<string>("ch_general");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [pinned, setPinned] = useState<Message[]>([]);
+  const [channelFiles, setChannelFiles] = useState<FileItem[]>([]);
+  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [members, setMembers] = useState<User[]>([]);
+  const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
+  const [typingMap, setTypingMap] = useState<Record<string, { name: string; channelId: string | null; until: number }>>({});
+  const [wsConnected, setWsConnected] = useState(false);
+
+  const [showMobileChat, setShowMobileChat] = useState(false);
+  const [showRightPanel, setShowRightPanel] = useState(true);
+  const [rightTab, setRightTab] = useState<RightTab>("files");
+  const [modal, setModal] = useState<null | "new-channel" | "vault" | "search" | "settings">(null);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const wsRef = useRef<WebSocket | null>(null);
+  const activeChannelRef = useRef<string>(activeChannelId);
+  activeChannelRef.current = activeChannelId;
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const authError = urlParams.get("auth_error");
+  const deniedEmail = urlParams.get("email");
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((curr) => (curr === msg ? null : curr));
+    }, 3200);
+  }
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", darkMode);
+    try {
+      localStorage.setItem("boss-hub-theme", darkMode ? "dark" : "light");
+    } catch {
+      // ignore
+    }
+  }, [darkMode]);
+
+  // Global Ctrl+K shortcut for search
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (user) setModal("search");
+      }
+      if (e.key === "Escape") {
+        setPreviewFile(null);
+        setModal(null);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [user]);
+
+  const loadChannels = useCallback(async () => {
+    const res = await api<{ channels: Channel[] }>("/api/channels");
+    setChannels(res.channels);
+    if (res.channels.length > 0 && !res.channels.some((c) => c.id === activeChannelRef.current)) {
+      setActiveChannelId(res.channels[0].id);
+    }
+  }, []);
+
+  const loadMembers = useCallback(async () => {
+    const res = await api<{ members: User[] }>("/api/members");
+    setMembers(res.members);
+  }, []);
+
+  const loadChannelData = useCallback(async (chId: string) => {
+    const [msgRes, fileRes, taskRes] = await Promise.all([
+      api<{ messages: Message[]; pinned: Message[] }>(`/api/channels/${chId}/messages?limit=80`),
+      api<{ files: FileItem[] }>(`/api/files?channelId=${encodeURIComponent(chId)}`),
+      api<{ tasks: TaskItem[] }>(`/api/channels/${chId}/tasks`),
+    ]);
+    setMessages(msgRes.messages);
+    setPinned(msgRes.pinned);
+    setChannelFiles(fileRes.files);
+    setTasks(taskRes.tasks);
+    api(`/api/channels/${chId}/read`, { method: "POST" }).catch(() => {});
+  }, []);
+
+  // Boot auth check
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const status = await api<AuthStatus>("/api/auth/status");
+        if (!active) return;
+        setAuthStatus(status);
+        try {
+          const me = await api<{ user: User; workspace: WorkspaceInfo }>("/api/auth/me");
+          if (!active) return;
+          setUser(me.user);
+          setWorkspace(me.workspace);
+        } catch {
+          if (active) setUser(null);
+        }
+      } catch {
+        // offline
+      } finally {
+        if (active) setBooting(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Load workspace data when authenticated
+  useEffect(() => {
+    if (!user) return;
+    loadChannels().catch(() => {});
+    loadMembers().catch(() => {});
+  }, [user, loadChannels, loadMembers]);
+
+  // Load active channel messages/files/tasks
+  useEffect(() => {
+    if (!user || !activeChannelId) return;
+    loadChannelData(activeChannelId).catch(() => {});
+  }, [user, activeChannelId, loadChannelData]);
+
+  // Real-time WebSocket connection via Cloudflare Durable Object
+  useEffect(() => {
+    if (!user) {
+      wsRef.current?.close();
+      wsRef.current = null;
+      setWsConnected(false);
+      return;
+    }
+
+    let closedByUs = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let pingTimer: ReturnType<typeof setInterval> | null = null;
+
+    function connect() {
+      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${window.location.host}/api/ws`);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        setWsConnected(true);
+        pingTimer = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: "ping" }));
+          }
+        }, 25000);
+      };
+
+      ws.onmessage = (evt) => {
+        try {
+          const data = JSON.parse(evt.data) as { type: string; payload: any };
+          if (data.type === "presence:update") {
+            setOnlineUsers(data.payload?.users || []);
+          } else if (data.type === "typing") {
+            const { userId, name, isTyping, channelId } = data.payload || {};
+            if (!userId || userId === user?.id) return;
+            setTypingMap((prev) => {
+              const next = { ...prev };
+              if (isTyping) {
+                next[userId] = { name, channelId, until: Date.now() + 2600 };
+              } else {
+                delete next[userId];
+              }
+              return next;
+            });
+          } else if (data.type === "message:created") {
+            const incoming = data.payload?.message as Message | undefined;
+            if (!incoming) return;
+            if (incoming.channel_id === activeChannelRef.current) {
+              setMessages((prev) =>
+                prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
+              );
+              api(`/api/channels/${incoming.channel_id}/read`, { method: "POST" }).catch(() => {});
+            }
+            loadChannels().catch(() => {});
+          } else if (data.type === "message:updated") {
+            const updated = data.payload?.message as Message | undefined;
+            if (!updated) return;
+            if (updated.channel_id === activeChannelRef.current) {
+              setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+              setPinned((prev) => {
+                const without = prev.filter((p) => p.id !== updated.id);
+                return updated.is_pinned && !updated.deleted_at ? [updated, ...without] : without;
+              });
+            }
+            loadChannels().catch(() => {});
+          } else if (data.type === "message:deleted") {
+            const { messageId, channelId } = data.payload || {};
+            if (channelId === activeChannelRef.current) {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === messageId
+                    ? { ...m, deleted_at: new Date().toISOString(), body: "", is_pinned: false }
+                    : m
+                )
+              );
+              setPinned((prev) => prev.filter((p) => p.id !== messageId));
+            }
+            loadChannels().catch(() => {});
+          } else if (data.type === "file:uploaded") {
+            const file = data.payload?.file as FileItem | undefined;
+            if (file && file.channel_id === activeChannelRef.current) {
+              setChannelFiles((prev) =>
+                prev.some((f) => f.id === file.id) ? prev : [file, ...prev]
+              );
+            }
+            loadChannels().catch(() => {});
+          } else if (data.type === "file:deleted") {
+            const { fileId, channelId } = data.payload || {};
+            if (channelId === activeChannelRef.current) {
+              setChannelFiles((prev) => prev.filter((f) => f.id !== fileId));
+            }
+            loadChannels().catch(() => {});
+          } else if (data.type === "task:updated") {
+            if (data.payload?.channelId === activeChannelRef.current) {
+              api<{ tasks: TaskItem[] }>(`/api/channels/${activeChannelRef.current}/tasks`)
+                .then((r) => setTasks(r.tasks))
+                .catch(() => {});
+            }
+            loadChannels().catch(() => {});
+          } else if (data.type === "channel:updated") {
+            loadChannels().catch(() => {});
+          } else if (data.type === "workspace:updated") {
+            setWorkspace((prev) => ({
+              ...prev,
+              name: data.payload?.name || prev.name,
+              allowPublicSignup: Boolean(data.payload?.allowPublicSignup),
+            }));
+          }
+        } catch {
+          // ignore malformed frame
+        }
+      };
+
+      ws.onclose = () => {
+        setWsConnected(false);
+        if (pingTimer) clearInterval(pingTimer);
+        if (!closedByUs) {
+          reconnectTimer = setTimeout(connect, 2200);
+        }
+      };
+    }
+
+    connect();
+
+    return () => {
+      closedByUs = true;
+      if (pingTimer) clearInterval(pingTimer);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      wsRef.current?.close();
+    };
+  }, [user, loadChannels]);
+
+  // Prune stale typing indicators
+  useEffect(() => {
+    const id = setInterval(() => {
+      const now = Date.now();
+      setTypingMap((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        for (const [k, v] of Object.entries(next)) {
+          if (v.until < now) {
+            delete next[k];
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const activeChannel = channels.find((c) => c.id === activeChannelId) ?? null;
+  const typingUsers = Object.values(typingMap)
+    .filter((t) => t.channelId === activeChannelId)
+    .map((t) => t.name.split(" ")[0]);
+
+  async function handleLoggedIn(u: User) {
+    window.history.replaceState({}, "", "/");
+    setUser(u);
+    const me = await api<{ user: User; workspace: WorkspaceInfo }>("/api/auth/me").catch(() => null);
+    if (me) setWorkspace(me.workspace);
+  }
+
+  async function handleLogout() {
+    await api("/api/auth/logout", { method: "POST" }).catch(() => {});
+    setUser(null);
+    setMessages([]);
+    setChannels([]);
+    setOnlineUsers([]);
+  }
+
+  function handleSelectChannel(id: string) {
+    setActiveChannelId(id);
+    setShowMobileChat(true);
+    setChannels((prev) => prev.map((c) => (c.id === id ? { ...c, unread_count: 0 } : c)));
+  }
+
+  async function handleCreateChannel(payload: {
+    name: string;
+    description: string;
+    kind: "channel" | "dm";
+    color: string;
+  }) {
+    const res = await api<{ channel: Channel }>("/api/channels", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    await loadChannels();
+    setActiveChannelId(res.channel.id);
+    setShowMobileChat(true);
+    showToast(`Created "${res.channel.name}"`);
+  }
+
+  async function handleSendMessage(payload: {
+    body: string;
+    replyToId: string | null;
+    sourceTag: SourceTag;
+  }) {
+    if (!activeChannelId) return;
+    const res = await api<{ message: Message }>(`/api/channels/${activeChannelId}/messages`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    setMessages((prev) =>
+      prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
+    );
+    loadChannels().catch(() => {});
+  }
+
+  async function handleUploadFile(payload: {
+    file: File;
+    caption: string;
+    sourceTag: SourceTag;
+    replyToId: string | null;
+  }) {
+    if (!activeChannelId) return;
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append("file", payload.file);
+      form.append("caption", payload.caption);
+      form.append("sourceTag", payload.sourceTag);
+      if (payload.replyToId) form.append("replyToId", payload.replyToId);
+
+      const res = await api<{ message: Message; file: FileItem }>(
+        `/api/channels/${activeChannelId}/files`,
+        { method: "POST", body: form }
+      );
+      setMessages((prev) =>
+        prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
+      );
+      setChannelFiles((prev) =>
+        prev.some((f) => f.id === res.file.id) ? prev : [res.file, ...prev]
+      );
+      showToast(`Uploaded ${res.file.filename}`);
+      loadChannels().catch(() => {});
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleEditMessage(messageId: string, body: string) {
+    const res = await api<{ message: Message }>(`/api/messages/${messageId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ body }),
+    });
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? res.message : m)));
+  }
+
+  async function handleDeleteMessage(messageId: string) {
+    await api(`/api/messages/${messageId}`, { method: "DELETE" });
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId
+          ? { ...m, deleted_at: new Date().toISOString(), body: "", is_pinned: false }
+          : m
+      )
+    );
+    setPinned((prev) => prev.filter((p) => p.id !== messageId));
+  }
+
+  async function handleTogglePin(messageId: string, nextPinned: boolean) {
+    const res = await api<{ message: Message }>(`/api/messages/${messageId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isPinned: nextPinned }),
+    });
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? res.message : m)));
+    setPinned((prev) => {
+      const rest = prev.filter((p) => p.id !== messageId);
+      return nextPinned ? [res.message, ...rest] : rest;
+    });
+    showToast(nextPinned ? "Pinned to decisions" : "Unpinned");
+  }
+
+  async function handleToggleReaction(messageId: string, emoji: string) {
+    const res = await api<{ message: Message }>(`/api/messages/${messageId}/reactions`, {
+      method: "POST",
+      body: JSON.stringify({ emoji }),
+    });
+    if (res.message) {
+      setMessages((prev) => prev.map((m) => (m.id === messageId ? res.message : m)));
+    }
+  }
+
+  function handleTyping(isTyping: boolean) {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(
+        JSON.stringify({
+          type: "typing",
+          payload: { isTyping, channelId: activeChannelId },
+        })
+      );
+    }
+  }
+
+  async function handleDeleteFile(fileId: string) {
+    await api(`/api/files/${fileId}`, { method: "DELETE" });
+    setChannelFiles((prev) => prev.filter((f) => f.id !== fileId));
+    setMessages((prev) =>
+      prev.map((m) => ({ ...m, files: m.files.filter((f) => f.id !== fileId) }))
+    );
+    showToast("File removed");
+  }
+
+  async function handleCreateTask(title: string, assigneeId: string | null) {
+    const res = await api<{ task: TaskItem }>(`/api/channels/${activeChannelId}/tasks`, {
+      method: "POST",
+      body: JSON.stringify({ title, assigneeId }),
+    });
+    setTasks((prev) => [res.task, ...prev]);
+  }
+
+  async function handleUpdateTaskStatus(taskId: string, status: TaskItem["status"]) {
+    const res = await api<{ task: TaskItem }>(`/api/tasks/${taskId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+    setTasks((prev) => prev.map((t) => (t.id === taskId ? res.task : t)));
+  }
+
+  async function handleDeleteTask(taskId: string) {
+    await api(`/api/tasks/${taskId}`, { method: "DELETE" });
+    setTasks((prev) => prev.filter((t) => t.id !== taskId));
+  }
+
+  if (booting) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[var(--bg-app)]">
+        <div className="flex flex-col items-center gap-3">
+          <img src="/icon.svg" alt="Boss Hub" className="h-12 w-12 animate-pulse" />
+          <p className="text-xs font-medium text-[var(--text-muted)]">Loading Boss Hub...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginScreen
+        status={authStatus}
+        authError={authError}
+        deniedEmail={deniedEmail}
+        darkMode={darkMode}
+        onToggleTheme={() => setDarkMode((d) => !d)}
+        onLoggedIn={handleLoggedIn}
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-[var(--bg-app)]">
+      {/* Left Sidebar (hidden on small screens when viewing chat) */}
+      <div className={`${showMobileChat ? "hidden md:flex" : "flex"} h-full w-full md:w-auto`}>
+        <Sidebar
+          workspaceName={workspace.name}
+          user={user}
+          channels={channels}
+          activeChannelId={activeChannelId}
+          onlineUsers={onlineUsers}
+          darkMode={darkMode}
+          connected={wsConnected}
+          onSelectChannel={handleSelectChannel}
+          onOpenNewChannel={() => setModal("new-channel")}
+          onOpenSearch={() => setModal("search")}
+          onOpenVault={() => setModal("vault")}
+          onOpenSettings={() => setModal("settings")}
+          onToggleTheme={() => setDarkMode((d) => !d)}
+          onLogout={handleLogout}
+        />
+      </div>
+
+      {/* Main Chat Pane */}
+      <div className={`${showMobileChat ? "flex" : "hidden md:flex"} h-full min-w-0 flex-1`}>
+        <ChatPane
+          channel={activeChannel}
+          messages={messages}
+          pinnedCount={pinned.length}
+          currentUser={user}
+          typingUsers={typingUsers}
+          uploading={uploading}
+          onBackMobile={() => setShowMobileChat(false)}
+          onToggleInfo={() => setShowRightPanel((v) => !v)}
+          onOpenPinned={() => {
+            setShowRightPanel(true);
+            setRightTab("pinned");
+          }}
+          onSendMessage={handleSendMessage}
+          onUploadFile={handleUploadFile}
+          onEditMessage={handleEditMessage}
+          onDeleteMessage={handleDeleteMessage}
+          onTogglePin={handleTogglePin}
+          onToggleReaction={handleToggleReaction}
+          onTyping={handleTyping}
+          onPreviewFile={setPreviewFile}
+        />
+      </div>
+
+      {/* Right Info Panel (Files, Pinned, Tasks, Members) */}
+      {showRightPanel && (
+        <div className="fixed inset-0 z-30 flex justify-end bg-black/40 lg:static lg:z-auto lg:bg-transparent">
+          <div className="h-full w-full max-w-xs lg:max-w-none">
+            <RightPanel
+              channel={activeChannel}
+              activeTab={rightTab}
+              files={channelFiles}
+              pinned={pinned}
+              tasks={tasks}
+              members={members}
+              onlineUsers={onlineUsers}
+              currentUser={user}
+              onChangeTab={setRightTab}
+              onClose={() => setShowRightPanel(false)}
+              onPreviewFile={setPreviewFile}
+              onDeleteFile={handleDeleteFile}
+              onUnpinMessage={(id) => handleTogglePin(id, false)}
+              onCreateTask={handleCreateTask}
+              onUpdateTaskStatus={handleUpdateTaskStatus}
+              onDeleteTask={handleDeleteTask}
+              onOpenSettings={() => setModal("settings")}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Modals */}
+      {modal === "new-channel" && (
+        <NewChannelModal onClose={() => setModal(null)} onCreate={handleCreateChannel} />
+      )}
+
+      {(modal === "vault" || modal === "search") && (
+        <VaultModal
+          mode={modal}
+          channels={channels}
+          currentUser={user}
+          storageBackend={workspace.r2Enabled ? "r2" : "d1"}
+          maxUploadBytes={workspace.maxUploadBytes}
+          onClose={() => setModal(null)}
+          onJumpToChannel={handleSelectChannel}
+          onPreviewFile={setPreviewFile}
+          onDeleteFile={handleDeleteFile}
+        />
+      )}
+
+      {modal === "settings" && (
+        <SettingsModal
+          user={user}
+          workspace={workspace}
+          authStatus={authStatus}
+          members={members}
+          onClose={() => setModal(null)}
+          onRefreshMembers={loadMembers}
+          onWorkspaceUpdated={(next) =>
+            setWorkspace((prev) => ({ ...prev, ...next }))
+          }
+          onLoggedOut={handleLogout}
+        />
+      )}
+
+      {previewFile && (
+        <FilePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
+      )}
+
+      {/* Toast */}
+      {toast && (
+        <div className="pointer-events-none fixed bottom-20 left-1/2 z-[70] -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl dark:bg-zinc-100 dark:text-zinc-900">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

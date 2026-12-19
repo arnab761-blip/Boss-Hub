@@ -1,0 +1,12 @@
+# Copy to .dev.vars for local development.
+# On Cloudflare Workers production, set these with:
+#   npx wrangler secret put GOOGLE_CLIENT_ID
+#   npx wrangler secret put GOOGLE_CLIENT_SECRET
+#
+# Authorized Redirect URIs in Google Cloud Console:
+#   Local: http://localhost:5173/api/auth/google/callback
+#   Live:  https://boss-hub.arnab-rts761.workers.dev/api/auth/google/callback
+
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+ENABLE_DEV_LOGIN="false"
