@@ -18,9 +18,6 @@
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },
-  "overrides": {
-    "rollup": "npm:@rollup/wasm-node@^4.40.0"
-  },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.13.5",
     "@cloudflare/workers-types": "^5.20261217.1",
