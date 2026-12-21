@@ -21,10 +21,14 @@ export interface User {
   created_at: string;
 }
 
+export type StorageBackend = "r2" | "telegram" | "d1";
+
 export interface WorkspaceInfo {
   name: string;
   allowPublicSignup: boolean;
   r2Enabled: boolean;
+  telegramEnabled?: boolean;
+  storageBackend?: StorageBackend;
   maxUploadBytes: number;
 }
 
@@ -57,7 +61,7 @@ export interface FileItem {
   filename: string;
   mime_type: string;
   size_bytes: number;
-  storage_backend: "r2" | "d1";
+  storage_backend: StorageBackend;
   storage_key: string;
   source_tag: SourceTag;
   created_at: string;

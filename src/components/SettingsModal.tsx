@@ -372,7 +372,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <p className="mt-2 text-[11px] text-[var(--text-muted)]">
                 File storage backend:{" "}
                 <b className="text-[var(--text-primary)]">
-                  {workspace.r2Enabled ? "Cloudflare R2" : "Cloudflare D1 Blob Storage (ready; enable R2 later for 10 GB free)"}
+                  {workspace.storageBackend === "r2" || workspace.r2Enabled
+                    ? "Cloudflare R2 (up to 25 MB/file)"
+                    : workspace.storageBackend === "telegram" || workspace.telegramEnabled
+                      ? "Private Telegram Channel (up to 19 MB/file)"
+                      : "Cloudflare D1 Blob Storage (up to 8 MB/file — add TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID or enable R2)"}
                 </b>
               </p>
             </div>

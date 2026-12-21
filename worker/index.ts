@@ -9,7 +9,14 @@ import {
 } from "./auth";
 import { ChatRoomDO } from "./durable-object";
 import { ensureSchema } from "./schema";
-import { deleteStoredFile, getFileStreamOrBytes, getMaxUploadBytes, putFileBytes } from "./storage";
+import {
+  deleteStoredFile,
+  getActiveStorageBackend,
+  getFileStreamOrBytes,
+  getMaxUploadBytes,
+  isTelegramStorageConfigured,
+  putFileBytes,
+} from "./storage";
 import type {
   AppEnv,
   AuthUser,
@@ -200,6 +207,7 @@ function safeFilename(name: string): string {
 function isPreviewableInline(mimeType: string): boolean {
   return (
     mimeType.startsWith("image/") ||
+    mimeType.startsWith("video/") ||
     mimeType === "application/pdf" ||
     mimeType.startsWith("text/plain")
   );
@@ -258,6 +266,8 @@ async function handleApiRequest(
         name: settings?.workspace_name || env.WORKSPACE_NAME || "Boss Hub",
         allowPublicSignup: Boolean(settings?.allow_public_signup),
         r2Enabled: Boolean(env.FILES),
+        telegramEnabled: isTelegramStorageConfigured(env),
+        storageBackend: getActiveStorageBackend(env),
         maxUploadBytes: getMaxUploadBytes(env),
       },
     });
@@ -574,8 +584,10 @@ async function handleApiRequest(
 
   if (messagesMatch && method === "POST") {
     const channelId = decodeURIComponent(messagesMatch[1]);
-    const ch = await env.DB.prepare("SELECT id FROM channels WHERE id = ?").bind(channelId).first();
-    if (!ch) return errorResponse("Channel not found.", 404);
+    const channelRow = await env.DB.prepare("SELECT id, name FROM channels WHERE id = ?")
+      .bind(channelId)
+      .first<{ id: string; name: string }>();
+    if (!channelRow) return errorResponse("Channel not found.", 404);
 
     const body = (await request.json().catch(() => ({}))) as {
       body?: string;
@@ -753,7 +765,7 @@ async function handleApiRequest(
 
     return jsonResponse({
       files: res.results || [],
-      storageBackend: env.FILES ? "r2" : "d1",
+      storageBackend: getActiveStorageBackend(env),
       maxUploadBytes: getMaxUploadBytes(env),
     });
   }
@@ -761,8 +773,10 @@ async function handleApiRequest(
   const uploadMatch = path.match(/^\/api\/channels\/([^/]+)\/files$/);
   if (uploadMatch && method === "POST") {
     const channelId = decodeURIComponent(uploadMatch[1]);
-    const ch = await env.DB.prepare("SELECT id FROM channels WHERE id = ?").bind(channelId).first();
-    if (!ch) return errorResponse("Channel not found.", 404);
+    const channelRow = await env.DB.prepare("SELECT id, name FROM channels WHERE id = ?")
+      .bind(channelId)
+      .first<{ id: string; name: string }>();
+    if (!channelRow) return errorResponse("Channel not found.", 404);
 
     const formData = await request.formData();
     const fileEntry = formData.get("file");
@@ -790,9 +804,11 @@ async function handleApiRequest(
     const fileId = newId("file");
     const msgId = newId("msg");
     const createdAt = nowSql();
-    const storageKey = `${channelId}/${fileId}-${cleanName}`;
-
-    const backend = await putFileBytes(env, storageKey, bytes, mimeType);
+    const rawStorageKey = `${channelId}/${fileId}-${cleanName}`;
+    const stored = await putFileBytes(env, rawStorageKey, bytes, mimeType, {
+      filename: cleanName,
+      caption: `[Boss Hub • ${channelRow.name}] ${cleanName} — by ${session.user.name}${caption ? `\n${caption}` : ""}`,
+    });
 
     // Create message accompanying the uploaded file
     await env.DB.prepare(
@@ -814,8 +830,8 @@ async function handleApiRequest(
         cleanName,
         mimeType,
         bytes.byteLength,
-        backend,
-        storageKey,
+        stored.backend,
+        stored.storageKey,
         sourceTag,
         createdAt
       )

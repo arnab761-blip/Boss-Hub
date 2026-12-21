@@ -11,7 +11,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { Channel, FileItem, Message, SourceTag, User } from "../lib/api";
+import type { Channel, FileItem, Message, SourceTag, StorageBackend, User } from "../lib/api";
 import { SOURCE_META, api, formatBytes, formatFullDateTime } from "../lib/api";
 import { MODAL_BACKDROP, MODAL_CARD } from "../lib/motion";
 
@@ -19,7 +19,7 @@ interface VaultModalProps {
   mode: "vault" | "search";
   channels: Channel[];
   currentUser: User;
-  storageBackend: "r2" | "d1";
+  storageBackend: StorageBackend;
   maxUploadBytes: number;
   onClose: () => void;
   onJumpToChannel: (channelId: string) => void;
@@ -116,7 +116,13 @@ export const VaultModal: React.FC<VaultModalProps> = ({
               </h2>
               <p className="text-[11px] text-[var(--text-muted)]">
                 {mode === "vault"
-                  ? `All project PDFs, images & docs in one place · ${storageBackend.toUpperCase()} storage (max ${Math.round(maxUploadBytes / (1024 * 1024))} MB)`
+                  ? `All project PDFs, images, videos & docs · ${
+                      storageBackend === "telegram"
+                        ? "Private Telegram Channel"
+                        : storageBackend === "r2"
+                          ? "Cloudflare R2"
+                          : "Cloudflare D1"
+                    } (max ${Math.round(maxUploadBytes / (1024 * 1024))} MB)`
                   : "Search messages, pinned decisions, files & source tags across all projects"}
               </p>
             </div>
@@ -364,6 +370,7 @@ interface FilePreviewModalProps {
 
 export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ file, onClose }) => {
   const isImg = file.mime_type.startsWith("image/");
+  const isVideo = file.mime_type.startsWith("video/");
   const isPdf = file.mime_type === "application/pdf";
   const url = `/api/files/${file.id}/content`;
 
@@ -410,6 +417,13 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ file, onClos
               src={url}
               alt={file.filename}
               className="max-h-full max-w-full rounded-lg object-contain shadow-lg"
+            />
+          ) : isVideo ? (
+            <video
+              src={url}
+              controls
+              autoPlay
+              className="max-h-full max-w-full rounded-lg bg-black shadow-lg"
             />
           ) : isPdf ? (
             <iframe src={url} title={file.filename} className="h-full w-full rounded-lg border border-[var(--border-color)] bg-white" />

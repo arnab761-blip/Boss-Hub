@@ -41,6 +41,8 @@ export default function App() {
     name: "Boss Hub",
     allowPublicSignup: false,
     r2Enabled: false,
+    telegramEnabled: false,
+    storageBackend: "d1",
     maxUploadBytes: 8 * 1024 * 1024,
   });
 
@@ -647,7 +649,9 @@ export default function App() {
                   mode={modal}
                   channels={channels}
                   currentUser={user}
-                  storageBackend={workspace.r2Enabled ? "r2" : "d1"}
+                  storageBackend={
+                    workspace.storageBackend || (workspace.r2Enabled ? "r2" : "d1")
+                  }
                   maxUploadBytes={workspace.maxUploadBytes}
                   onClose={() => setModal(null)}
                   onJumpToChannel={handleSelectChannel}

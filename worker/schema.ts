@@ -83,7 +83,7 @@ const SCHEMA_STATEMENTS = [
     filename TEXT NOT NULL,
     mime_type TEXT NOT NULL,
     size_bytes INTEGER NOT NULL,
-    storage_backend TEXT NOT NULL CHECK (storage_backend IN ('r2', 'd1')),
+    storage_backend TEXT NOT NULL CHECK (storage_backend IN ('r2', 'telegram', 'd1')),
     storage_key TEXT NOT NULL UNIQUE,
     source_tag TEXT NOT NULL DEFAULT 'boss_hub' CHECK (source_tag IN ('boss_hub', 'messenger', 'telegram', 'whatsapp')),
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -121,11 +121,45 @@ const SCHEMA_STATEMENTS = [
 
 let schemaReadyPromise: Promise<void> | null = null;
 
+async function migrateFilesTableForTelegram(db: D1Database): Promise<void> {
+  const row = await db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'files'")
+    .first<{ sql: string | null }>();
+
+  if (!row?.sql || row.sql.includes("'telegram'")) {
+    return;
+  }
+
+  // Safely rebuild files table to allow storage_backend = 'telegram' while preserving all existing rows.
+  await db.batch([
+    db.prepare(`CREATE TABLE files_new (
+      id TEXT PRIMARY KEY,
+      channel_id TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+      message_id TEXT REFERENCES messages(id) ON DELETE SET NULL,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      filename TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL,
+      storage_backend TEXT NOT NULL CHECK (storage_backend IN ('r2', 'telegram', 'd1')),
+      storage_key TEXT NOT NULL UNIQUE,
+      source_tag TEXT NOT NULL DEFAULT 'boss_hub' CHECK (source_tag IN ('boss_hub', 'messenger', 'telegram', 'whatsapp')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`),
+    db.prepare(`INSERT INTO files_new (id, channel_id, message_id, user_id, filename, mime_type, size_bytes, storage_backend, storage_key, source_tag, created_at)
+      SELECT id, channel_id, message_id, user_id, filename, mime_type, size_bytes, storage_backend, storage_key, source_tag, created_at FROM files`),
+    db.prepare(`DROP TABLE files`),
+    db.prepare(`ALTER TABLE files_new RENAME TO files`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_files_channel ON files(channel_id, created_at DESC)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_files_name ON files(filename)`),
+  ]);
+}
+
 export function ensureSchema(db: D1Database): Promise<void> {
   if (!schemaReadyPromise) {
     schemaReadyPromise = (async () => {
       const stmts = SCHEMA_STATEMENTS.map((sql) => db.prepare(sql));
       await db.batch(stmts);
+      await migrateFilesTableForTelegram(db);
     })().catch((err) => {
       schemaReadyPromise = null;
       throw err;

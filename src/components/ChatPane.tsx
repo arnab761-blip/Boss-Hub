@@ -428,6 +428,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                               <div className="space-y-1.5">
                                 {m.files.map((f) => {
                                   const isImg = f.mime_type.startsWith("image/");
+                                  const isVideo = f.mime_type.startsWith("video/");
                                   const isPdf = f.mime_type === "application/pdf";
                                   if (isImg) {
                                     return (
@@ -445,6 +446,31 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                                           className="max-h-64 max-w-[min(260px,68vw)] object-cover"
                                         />
                                       </button>
+                                    );
+                                  }
+                                  if (isVideo) {
+                                    return (
+                                      <div
+                                        key={f.id}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-black/90 shadow-sm"
+                                      >
+                                        <video
+                                          src={`/api/files/${f.id}/content`}
+                                          controls
+                                          preload="metadata"
+                                          className="max-h-64 max-w-[min(280px,72vw)]"
+                                        />
+                                        <div className="flex items-center justify-between gap-2 bg-[var(--bg-subtle)] px-2.5 py-1.5 text-[10px] text-[var(--text-muted)]">
+                                          <button
+                                            onClick={() => onPreviewFile(f)}
+                                            className="truncate font-semibold text-[var(--text-primary)] hover:text-[var(--accent)]"
+                                          >
+                                            {f.filename}
+                                          </button>
+                                          <span className="shrink-0">{formatBytes(f.size_bytes)}</span>
+                                        </div>
+                                      </div>
                                     );
                                   }
                                   return (

@@ -9,8 +9,12 @@ export interface AppEnv {
   ADMIN_EMAILS: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_CHAT_ID?: string;
   ENABLE_DEV_LOGIN?: string;
 }
+
+export type StorageBackend = "r2" | "telegram" | "d1";
 
 export type SourceTag = "boss_hub" | "messenger" | "telegram" | "whatsapp";
 export type UserRole = "admin" | "member";
@@ -41,7 +45,7 @@ export interface FileRecord {
   filename: string;
   mime_type: string;
   size_bytes: number;
-  storage_backend: "r2" | "d1";
+  storage_backend: StorageBackend;
   storage_key: string;
   source_tag: SourceTag;
   created_at: string;
