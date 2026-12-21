@@ -208,6 +208,7 @@ function isPreviewableInline(mimeType: string): boolean {
   return (
     mimeType.startsWith("image/") ||
     mimeType.startsWith("video/") ||
+    mimeType.startsWith("audio/") ||
     mimeType === "application/pdf" ||
     mimeType.startsWith("text/plain")
   );

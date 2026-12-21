@@ -371,6 +371,7 @@ interface FilePreviewModalProps {
 export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ file, onClose }) => {
   const isImg = file.mime_type.startsWith("image/");
   const isVideo = file.mime_type.startsWith("video/");
+  const isAudio = file.mime_type.startsWith("audio/");
   const isPdf = file.mime_type === "application/pdf";
   const url = `/api/files/${file.id}/content`;
 
@@ -425,6 +426,13 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({ file, onClos
               autoPlay
               className="max-h-full max-w-full rounded-lg bg-black shadow-lg"
             />
+          ) : isAudio ? (
+            <div className="w-full max-w-md rounded-2xl border border-[var(--border-color)] bg-[var(--bg-panel)] p-6 text-center shadow-lg">
+              <p className="mb-3 truncate text-sm font-semibold text-[var(--text-primary)]">
+                {file.filename}
+              </p>
+              <audio src={url} controls autoPlay className="w-full" />
+            </div>
           ) : isPdf ? (
             <iframe src={url} title={file.filename} className="h-full w-full rounded-lg border border-[var(--border-color)] bg-white" />
           ) : (
