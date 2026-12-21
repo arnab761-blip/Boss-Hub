@@ -73,6 +73,91 @@ export default function App() {
   const activeChannelRef = useRef<string>(activeChannelId);
   activeChannelRef.current = activeChannelId;
 
+  // Keep refs in sync for reliable mobile hardware/gesture Back button handling
+  const navStateRef = useRef({
+    showMobileChat,
+    showRightPanel,
+    modal,
+    previewFile,
+  });
+  navStateRef.current = { showMobileChat, showRightPanel, modal, previewFile };
+
+  // Handle mobile hardware/gesture Back button via History API
+  useEffect(() => {
+    function onPopState() {
+      const { previewFile: pf, modal: m, showRightPanel: rp, showMobileChat: mc } =
+        navStateRef.current;
+
+      if (pf) {
+        setPreviewFile(null);
+        return;
+      }
+      if (m) {
+        setModal(null);
+        return;
+      }
+      if (rp && window.innerWidth < 1024) {
+        setShowRightPanel(false);
+        return;
+      }
+      if (mc) {
+        setShowMobileChat(false);
+      }
+    }
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  function openModal(next: "new-channel" | "vault" | "search" | "settings") {
+    if (window.innerWidth < 1024 && !modal) {
+      window.history.pushState({ bhOverlay: "modal" }, "");
+    }
+    setModal(next);
+  }
+
+  function closeModal() {
+    setModal(null);
+    if (window.history.state?.bhOverlay === "modal") {
+      window.history.back();
+    }
+  }
+
+  function openPreview(file: FileItem) {
+    if (window.innerWidth < 1024 && !previewFile) {
+      window.history.pushState({ bhOverlay: "preview" }, "");
+    }
+    setPreviewFile(file);
+  }
+
+  function closePreview() {
+    setPreviewFile(null);
+    if (window.history.state?.bhOverlay === "preview") {
+      window.history.back();
+    }
+  }
+
+  function handleBackMobile() {
+    if (window.history.state?.bhView === "chat") {
+      window.history.back();
+    } else {
+      setShowMobileChat(false);
+    }
+  }
+
+  function handleToggleRightPanel() {
+    const next = !showRightPanel;
+    if (window.innerWidth < 1024) {
+      if (next) {
+        window.history.pushState({ bhOverlay: "drawer" }, "");
+      } else if (window.history.state?.bhOverlay === "drawer") {
+        window.history.back();
+        return;
+      }
+    }
+    setShowRightPanel(next);
+  }
+
   const urlParams = new URLSearchParams(window.location.search);
   const authError = urlParams.get("auth_error");
   const deniedEmail = urlParams.get("email");
@@ -356,6 +441,13 @@ export default function App() {
 
   function handleSelectChannel(id: string) {
     setActiveChannelId(id);
+    if (window.innerWidth < 768) {
+      if (!showMobileChat) {
+        window.history.pushState({ bhView: "chat", channelId: id }, "");
+      } else {
+        window.history.replaceState({ bhView: "chat", channelId: id }, "");
+      }
+    }
     setShowMobileChat(true);
     setChannels((prev) => prev.map((c) => (c.id === id ? { ...c, unread_count: 0 } : c)));
   }
@@ -372,6 +464,9 @@ export default function App() {
     });
     await loadChannels();
     setActiveChannelId(res.channel.id);
+    if (window.innerWidth < 768) {
+      window.history.pushState({ bhView: "chat", channelId: res.channel.id }, "");
+    }
     setShowMobileChat(true);
     showToast(`Created "${res.channel.name}"`);
   }
@@ -654,10 +749,10 @@ export default function App() {
                 darkMode={darkMode}
                 connected={wsConnected}
                 onSelectChannel={handleSelectChannel}
-                onOpenNewChannel={() => setModal("new-channel")}
-                onOpenSearch={() => setModal("search")}
-                onOpenVault={() => setModal("vault")}
-                onOpenSettings={() => setModal("settings")}
+                onOpenNewChannel={() => openModal("new-channel")}
+                onOpenSearch={() => openModal("search")}
+                onOpenVault={() => openModal("vault")}
+                onOpenSettings={() => openModal("settings")}
                 onToggleTheme={() => setDarkMode((d) => !d)}
                 onLogout={handleLogout}
               />
@@ -672,9 +767,12 @@ export default function App() {
                 currentUser={user}
                 typingUsers={typingUsers}
                 uploading={uploading}
-                onBackMobile={() => setShowMobileChat(false)}
-                onToggleInfo={() => setShowRightPanel((v) => !v)}
+                onBackMobile={handleBackMobile}
+                onToggleInfo={handleToggleRightPanel}
                 onOpenPinned={() => {
+                  if (window.innerWidth < 1024 && !showRightPanel) {
+                    window.history.pushState({ bhOverlay: "drawer" }, "");
+                  }
                   setShowRightPanel(true);
                   setRightTab("pinned");
                 }}
@@ -685,7 +783,7 @@ export default function App() {
                 onTogglePin={handleTogglePin}
                 onToggleReaction={handleToggleReaction}
                 onTyping={handleTyping}
-                onPreviewFile={setPreviewFile}
+                onPreviewFile={openPreview}
               />
             </div>
 
@@ -717,14 +815,20 @@ export default function App() {
                       onlineUsers={onlineUsers}
                       currentUser={user}
                       onChangeTab={setRightTab}
-                      onClose={() => setShowRightPanel(false)}
-                      onPreviewFile={setPreviewFile}
+                      onClose={() => {
+                        if (window.innerWidth < 1024 && window.history.state?.bhOverlay === "drawer") {
+                          window.history.back();
+                        } else {
+                          setShowRightPanel(false);
+                        }
+                      }}
+                      onPreviewFile={openPreview}
                       onDeleteFile={handleDeleteFile}
                       onUnpinMessage={(id) => handleTogglePin(id, false)}
                       onCreateTask={handleCreateTask}
                       onUpdateTaskStatus={handleUpdateTaskStatus}
                       onDeleteTask={handleDeleteTask}
-                      onOpenSettings={() => setModal("settings")}
+                      onOpenSettings={() => openModal("settings")}
                     />
                   </motion.div>
                 </motion.div>
@@ -736,7 +840,7 @@ export default function App() {
               {modal === "new-channel" && (
                 <NewChannelModal
                   key="modal-new-channel"
-                  onClose={() => setModal(null)}
+                  onClose={closeModal}
                   onCreate={handleCreateChannel}
                 />
               )}
@@ -750,9 +854,9 @@ export default function App() {
                     workspace.storageBackend || (workspace.r2Enabled ? "r2" : "d1")
                   }
                   maxUploadBytes={workspace.maxUploadBytes}
-                  onClose={() => setModal(null)}
+                  onClose={closeModal}
                   onJumpToChannel={handleSelectChannel}
-                  onPreviewFile={setPreviewFile}
+                  onPreviewFile={openPreview}
                   onDeleteFile={handleDeleteFile}
                 />
               )}
@@ -763,7 +867,7 @@ export default function App() {
                   workspace={workspace}
                   authStatus={authStatus}
                   members={members}
-                  onClose={() => setModal(null)}
+                  onClose={closeModal}
                   onRefreshMembers={loadMembers}
                   onWorkspaceUpdated={(next) =>
                     setWorkspace((prev) => ({ ...prev, ...next }))
@@ -778,7 +882,7 @@ export default function App() {
                 <FilePreviewModal
                   key={previewFile.id}
                   file={previewFile}
-                  onClose={() => setPreviewFile(null)}
+                  onClose={closePreview}
                 />
               )}
             </AnimatePresence>
