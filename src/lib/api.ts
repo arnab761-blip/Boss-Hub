@@ -91,6 +91,12 @@ export interface Message {
   created_at: string;
   reactions: ReactionGroup[];
   files: FileItem[];
+  // Local-only optimistic UI state for 0ms instant messaging & Aura upload progress
+  _localStatus?: "sending" | "uploading" | "syncing" | "failed";
+  _uploadProgress?: number;
+  _uploadFileName?: string;
+  _uploadFileSize?: number;
+  _uploadMimeType?: string;
 }
 
 export interface TaskItem {
@@ -142,6 +148,57 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
   }
   return data as T;
+}
+
+export function uploadWithProgress<T>(
+  url: string,
+  formData: FormData,
+  onProgress: (percent: number, phase: "uploading" | "syncing") => void
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url, true);
+    xhr.withCredentials = true;
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        const rawPct = Math.round((event.loaded / event.total) * 100);
+        if (rawPct >= 100) {
+          onProgress(100, "syncing");
+        } else {
+          onProgress(rawPct, "uploading");
+        }
+      }
+    };
+
+    xhr.upload.onload = () => {
+      onProgress(100, "syncing");
+    };
+
+    xhr.onload = () => {
+      let data: unknown = {};
+      try {
+        data = JSON.parse(xhr.responseText || "{}");
+      } catch {
+        data = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data as T);
+      } else {
+        reject(
+          new Error(
+            (data as { error?: string }).error || `Upload failed (${xhr.status})`
+          )
+        );
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error("Network error while uploading file. Please try again."));
+    };
+
+    xhr.send(formData);
+  });
 }
 
 export function formatBytes(bytes: number): string {

@@ -5,6 +5,7 @@ import {
   Check,
   Download,
   FileText,
+  Film,
   Hash,
   Image as ImageIcon,
   Info,
@@ -149,40 +150,43 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
     }
 
     if (pendingFile) {
-      setSending(true);
-      try {
-        await onUploadFile({
-          file: pendingFile,
-          caption: text.trim(),
-          sourceTag,
-          replyToId: replyTo?.id ?? null,
-        });
-        setPendingFile(null);
-        setText("");
-        setReplyTo(null);
-        setSourceTag("boss_hub");
-        onTyping(false);
-      } finally {
-        setSending(false);
-      }
-      return;
-    }
+      const fileToSend = pendingFile;
+      const captionToSend = text.trim();
+      const sourceToSend = sourceTag;
+      const replyIdToSend = replyTo?.id ?? null;
 
-    if (!text.trim()) return;
-    setSending(true);
-    try {
-      await onSendMessage({
-        body: text.trim(),
-        replyToId: replyTo?.id ?? null,
-        sourceTag,
-      });
+      // Clear composer IMMEDIATELY for 0ms responsive feel
+      setPendingFile(null);
       setText("");
       setReplyTo(null);
       setSourceTag("boss_hub");
       onTyping(false);
-    } finally {
-      setSending(false);
+
+      void onUploadFile({
+        file: fileToSend,
+        caption: captionToSend,
+        sourceTag: sourceToSend,
+        replyToId: replyIdToSend,
+      });
+      return;
     }
+
+    if (!text.trim()) return;
+    const msgToSend = text.trim();
+    const replyIdToSend = replyTo?.id ?? null;
+    const sourceToSend = sourceTag;
+
+    // Clear input IMMEDIATELY for 0ms instant Messenger-style sending!
+    setText("");
+    setReplyTo(null);
+    setSourceTag("boss_hub");
+    onTyping(false);
+
+    void onSendMessage({
+      body: msgToSend,
+      replyToId: replyIdToSend,
+      sourceTag: sourceToSend,
+    });
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -395,20 +399,75 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                           <div className="rounded-2xl border border-dashed border-[var(--border-color)] px-3.5 py-2 text-xs italic text-[var(--text-muted)]">
                             Message deleted
                           </div>
+                        ) : m._localStatus === "uploading" || m._localStatus === "syncing" ? (
+                          /* Bespoke Aura-Forming Media Upload Card */
+                          <div className="aura-upload-card w-full min-w-[240px] max-w-[min(300px,78vw)] rounded-2xl p-3.5">
+                            <div className="aura-upload-breathe pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full" />
+                            <div className="relative flex items-center gap-3">
+                              {/* Orbiting Aura Halo Icon */}
+                              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
+                                <div className="aura-upload-glow absolute inset-0 rounded-full opacity-90" />
+                                <div className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-panel-solid)] text-[var(--accent)]">
+                                  {m._uploadMimeType?.startsWith("video/") ? (
+                                    <Film className="h-4.5 w-4.5" />
+                                  ) : m._uploadMimeType?.startsWith("image/") ? (
+                                    <ImageIcon className="h-4.5 w-4.5" />
+                                  ) : (
+                                    <FileText className="h-4.5 w-4.5" />
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-bold text-[var(--text-primary)]">
+                                  {m._uploadFileName || "Uploading file..."}
+                                </p>
+                                <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px]">
+                                  <span className="font-medium text-[var(--accent)]">
+                                    {m._localStatus === "syncing"
+                                      ? "Securing in Vault..."
+                                      : `Uploading · ${m._uploadProgress ?? 0}%`}
+                                  </span>
+                                  <span className="text-[var(--text-muted)]">
+                                    {m._uploadFileSize ? formatBytes(m._uploadFileSize) : ""}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Shimmering Aura Progress Bar */}
+                            <div className="relative mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-400/20 dark:bg-white/10">
+                              <div
+                                className="aura-progress-fill relative h-full overflow-hidden rounded-full transition-[width] duration-200 ease-out"
+                                style={{
+                                  width: `${Math.max(8, m._localStatus === "syncing" ? 100 : m._uploadProgress ?? 8)}%`,
+                                }}
+                              >
+                                <div className="aura-progress-shimmer absolute inset-0 w-1/2" />
+                              </div>
+                            </div>
+
+                            {m.body && (
+                              <p className="mt-2 truncate text-[11px] text-[var(--text-secondary)]">
+                                {m.body}
+                              </p>
+                            )}
+                          </div>
                         ) : (
                           <div
                             className="space-y-1.5"
-                            onClick={() =>
-                              setActiveActionMsgId((curr) => (curr === m.id ? null : m.id))
-                            }
+                            onClick={() => {
+                              if (m._localStatus) return;
+                              setActiveActionMsgId((curr) => (curr === m.id ? null : m.id));
+                            }}
                           >
                             {m.body && (
                               <div
-                                className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed shadow-[var(--shadow-sm)] ${
+                                className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed shadow-[var(--shadow-sm)] transition-opacity duration-200 ${
                                   isSelf
                                     ? "bubble-self rounded-br-md text-white"
                                     : "rounded-bl-md border border-[var(--border-color)]/70 bg-[var(--bg-bubble-other)] text-[var(--text-primary)] backdrop-blur-sm"
-                                }`}
+                                } ${m._localStatus === "sending" ? "opacity-80" : "opacity-100"}`}
                               >
                                 {m.body}
                                 {m.edited_at && (
@@ -421,6 +480,16 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                                   </span>
                                 )}
                               </div>
+                            )}
+                            {m._localStatus === "sending" && (
+                              <p className="px-1 text-right text-[10px] text-[var(--text-muted)]">
+                                Sending...
+                              </p>
+                            )}
+                            {m._localStatus === "failed" && (
+                              <p className="px-1 text-right text-[10px] font-medium text-red-500">
+                                Failed to send — please try again
+                              </p>
                             )}
 
                             {/* Attached files */}
@@ -516,7 +585,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                         )}
 
                         {/* Hover (desktop) & tap (mobile) actions */}
-                        {!m.deleted_at && (
+                        {!m.deleted_at && !m._localStatus && (
                           <div
                             className={`relative flex shrink-0 items-center gap-0.5 transition ${
                               activeActionMsgId === m.id || reactPickerFor === m.id

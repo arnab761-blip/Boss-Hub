@@ -19,7 +19,7 @@ import type {
   User,
   WorkspaceInfo,
 } from "./lib/api";
-import { api } from "./lib/api";
+import { api, uploadWithProgress } from "./lib/api";
 import { MODAL_BACKDROP, PAGE_TRANSITION, SMOOTH_EASE } from "./lib/motion";
 
 export default function App() {
@@ -381,15 +381,69 @@ export default function App() {
     replyToId: string | null;
     sourceTag: SourceTag;
   }) {
-    if (!activeChannelId) return;
-    const res = await api<{ message: Message }>(`/api/channels/${activeChannelId}/messages`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-    setMessages((prev) =>
-      prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
+    if (!activeChannelId || !user) return;
+    const channelId = activeChannelId;
+    const tempId = `temp_${crypto.randomUUID()}`;
+    const replySrc = payload.replyToId
+      ? messages.find((m) => m.id === payload.replyToId)
+      : undefined;
+
+    // 1. Show message bubble INSTANTLY (0ms perceived latency!)
+    const optimistic: Message = {
+      id: tempId,
+      channel_id: channelId,
+      user_id: user.id,
+      author_name: user.name,
+      author_email: user.email,
+      author_avatar: user.avatar_url,
+      body: payload.body,
+      reply_to_id: payload.replyToId,
+      reply_preview: replySrc
+        ? { id: replySrc.id, author_name: replySrc.author_name, body: replySrc.body.slice(0, 120) }
+        : null,
+      source_tag: payload.sourceTag,
+      is_pinned: false,
+      edited_at: null,
+      deleted_at: null,
+      created_at: new Date().toISOString().replace("T", " ").slice(0, 19),
+      reactions: [],
+      files: [],
+      _localStatus: "sending",
+    };
+
+    setMessages((prev) => [...prev, optimistic]);
+    setChannels((prev) =>
+      prev.map((c) =>
+        c.id === channelId
+          ? {
+              ...c,
+              last_message_body: payload.body,
+              last_message_author: user.name,
+              last_message_at: optimistic.created_at,
+            }
+          : c
+      )
     );
-    loadChannels().catch(() => {});
+
+    // 2. Sync to Cloudflare D1 + Durable Object in background
+    try {
+      const res = await api<{ message: Message }>(`/api/channels/${channelId}/messages`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setMessages((prev) => {
+        // Deduplicate if WebSocket already delivered the real message first
+        const hasReal = prev.some((m) => m.id === res.message.id);
+        if (hasReal) return prev.filter((m) => m.id !== tempId);
+        return prev.map((m) => (m.id === tempId ? res.message : m));
+      });
+      loadChannels().catch(() => {});
+    } catch (err) {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === tempId ? { ...m, _localStatus: "failed" } : m))
+      );
+      showToast(err instanceof Error ? err.message : "Failed to send message");
+    }
   }
 
   async function handleUploadFile(payload: {
@@ -398,8 +452,38 @@ export default function App() {
     sourceTag: SourceTag;
     replyToId: string | null;
   }) {
-    if (!activeChannelId) return;
+    if (!activeChannelId || !user) return;
+    const channelId = activeChannelId;
+    const tempId = `temp_file_${crypto.randomUUID()}`;
+
+    // Show bespoke Aura-Forming Upload Card immediately inside chat!
+    const optimisticFileMsg: Message = {
+      id: tempId,
+      channel_id: channelId,
+      user_id: user.id,
+      author_name: user.name,
+      author_email: user.email,
+      author_avatar: user.avatar_url,
+      body: payload.caption,
+      reply_to_id: payload.replyToId,
+      reply_preview: null,
+      source_tag: payload.sourceTag,
+      is_pinned: false,
+      edited_at: null,
+      deleted_at: null,
+      created_at: new Date().toISOString().replace("T", " ").slice(0, 19),
+      reactions: [],
+      files: [],
+      _localStatus: "uploading",
+      _uploadProgress: 6,
+      _uploadFileName: payload.file.name,
+      _uploadFileSize: payload.file.size,
+      _uploadMimeType: payload.file.type,
+    };
+
+    setMessages((prev) => [...prev, optimisticFileMsg]);
     setUploading(true);
+
     try {
       const form = new FormData();
       form.append("file", payload.file);
@@ -407,19 +491,32 @@ export default function App() {
       form.append("sourceTag", payload.sourceTag);
       if (payload.replyToId) form.append("replyToId", payload.replyToId);
 
-      const res = await api<{ message: Message; file: FileItem }>(
-        `/api/channels/${activeChannelId}/files`,
-        { method: "POST", body: form }
+      const res = await uploadWithProgress<{ message: Message; file: FileItem }>(
+        `/api/channels/${channelId}/files`,
+        form,
+        (percent, phase) => {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === tempId
+                ? { ...m, _localStatus: phase, _uploadProgress: percent }
+                : m
+            )
+          );
+        }
       );
-      setMessages((prev) =>
-        prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
-      );
+
+      setMessages((prev) => {
+        const hasReal = prev.some((m) => m.id === res.message.id);
+        if (hasReal) return prev.filter((m) => m.id !== tempId);
+        return prev.map((m) => (m.id === tempId ? res.message : m));
+      });
       setChannelFiles((prev) =>
         prev.some((f) => f.id === res.file.id) ? prev : [res.file, ...prev]
       );
       showToast(`Uploaded ${res.file.filename}`);
       loadChannels().catch(() => {});
     } catch (err) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
       showToast(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);

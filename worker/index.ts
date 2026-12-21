@@ -810,19 +810,16 @@ async function handleApiRequest(
       caption: `[Boss Hub • ${channelRow.name}] ${cleanName} — by ${session.user.name}${caption ? `\n${caption}` : ""}`,
     });
 
-    // Create message accompanying the uploaded file
-    await env.DB.prepare(
-      `INSERT INTO messages (id, channel_id, user_id, body, reply_to_id, source_tag, is_pinned, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 0, ?)`
-    )
-      .bind(msgId, channelId, session.user.id, caption, replyToId, sourceTag, createdAt)
-      .run();
-
-    await env.DB.prepare(
-      `INSERT INTO files (id, channel_id, message_id, user_id, filename, mime_type, size_bytes, storage_backend, storage_key, source_tag, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-      .bind(
+    // Atomically insert message + file record so partial empty bubbles can never happen.
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO messages (id, channel_id, user_id, body, reply_to_id, source_tag, is_pinned, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, ?)`
+      ).bind(msgId, channelId, session.user.id, caption, replyToId, sourceTag, createdAt),
+      env.DB.prepare(
+        `INSERT INTO files (id, channel_id, message_id, user_id, filename, mime_type, size_bytes, storage_backend, storage_key, source_tag, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
         fileId,
         channelId,
         msgId,
@@ -834,16 +831,13 @@ async function handleApiRequest(
         stored.storageKey,
         sourceTag,
         createdAt
-      )
-      .run();
-
-    await env.DB.prepare(
-      `INSERT INTO read_receipts (channel_id, user_id, last_read_at)
-       VALUES (?, ?, ?)
-       ON CONFLICT(channel_id, user_id) DO UPDATE SET last_read_at = excluded.last_read_at`
-    )
-      .bind(channelId, session.user.id, createdAt)
-      .run();
+      ),
+      env.DB.prepare(
+        `INSERT INTO read_receipts (channel_id, user_id, last_read_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(channel_id, user_id) DO UPDATE SET last_read_at = excluded.last_read_at`
+      ).bind(channelId, session.user.id, createdAt),
+    ]);
 
     const message = await getMessageById(env, msgId);
     const fileRecord = await env.DB.prepare(

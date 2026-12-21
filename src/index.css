@@ -174,6 +174,69 @@ h3,
     0 0 0 24px rgba(167, 139, 250, 0.12);
 }
 
+/* Bespoke Aura-Forming Upload Card (60 FPS GPU transform/opacity only) */
+@keyframes auraSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes auraWave {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes auraBreathe {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+
+.aura-upload-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(236, 244, 255, 0.78));
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  box-shadow: 0 10px 30px rgba(59, 130, 246, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.dark .aura-upload-card {
+  background: linear-gradient(135deg, rgba(22, 30, 56, 0.88), rgba(34, 24, 62, 0.82));
+  border: 1px solid rgba(129, 140, 248, 0.36);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 28px rgba(99, 102, 241, 0.22);
+}
+
+.aura-upload-glow {
+  background: conic-gradient(from 0deg, #38bdf8, #6366f1, #a855f7, #ec4899, #2dd4bf, #38bdf8);
+  animation: auraSpin 3.4s linear infinite;
+}
+
+.aura-upload-breathe {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.35) 0%, rgba(56, 189, 248, 0.14) 55%, transparent 75%);
+  animation: auraBreathe 2.4s ease-in-out infinite;
+}
+
+.aura-progress-fill {
+  background: linear-gradient(90deg, #38bdf8 0%, #6366f1 45%, #a855f7 78%, #ec4899 100%);
+}
+
+.aura-progress-shimmer {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: auraWave 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 /* Clean custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
