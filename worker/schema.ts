@@ -126,13 +126,22 @@ async function migrateFilesTableForTelegram(db: D1Database): Promise<void> {
     .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'files'")
     .first<{ sql: string | null }>();
 
-  if (!row?.sql || row.sql.includes("'telegram'")) {
+  if (!row?.sql) {
+    return;
+  }
+
+  // Note: source_tag CHECK already contains 'telegram', so check the storage_backend CHECK specifically!
+  const alreadyMigrated =
+    /storage_backend\s+TEXT\s+NOT\s+NULL\s+CHECK\s*\(\s*storage_backend\s+IN\s*\([^)]*'telegram'/i.test(
+      row.sql
+    );
+  if (alreadyMigrated) {
     return;
   }
 
   // Safely rebuild files table to allow storage_backend = 'telegram' while preserving all existing rows.
   await db.batch([
-    db.prepare(`CREATE TABLE files_new (
+    db.prepare(`CREATE TABLE IF NOT EXISTS files_new (
       id TEXT PRIMARY KEY,
       channel_id TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
       message_id TEXT REFERENCES messages(id) ON DELETE SET NULL,
@@ -145,7 +154,7 @@ async function migrateFilesTableForTelegram(db: D1Database): Promise<void> {
       source_tag TEXT NOT NULL DEFAULT 'boss_hub' CHECK (source_tag IN ('boss_hub', 'messenger', 'telegram', 'whatsapp')),
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`),
-    db.prepare(`INSERT INTO files_new (id, channel_id, message_id, user_id, filename, mime_type, size_bytes, storage_backend, storage_key, source_tag, created_at)
+    db.prepare(`INSERT OR IGNORE INTO files_new (id, channel_id, message_id, user_id, filename, mime_type, size_bytes, storage_backend, storage_key, source_tag, created_at)
       SELECT id, channel_id, message_id, user_id, filename, mime_type, size_bytes, storage_backend, storage_key, source_tag, created_at FROM files`),
     db.prepare(`DROP TABLE files`),
     db.prepare(`ALTER TABLE files_new RENAME TO files`),
