@@ -6,6 +6,7 @@ import {
   LogOut,
   MessageCircle,
   Moon,
+  Palette,
   Plus,
   Search,
   Settings,
@@ -29,6 +30,7 @@ interface SidebarProps {
   onOpenSearch: () => void;
   onOpenVault: () => void;
   onOpenSettings: () => void;
+  onOpenAppearance: () => void;
   onToggleTheme: () => void;
   onLogout: () => void;
 }
@@ -46,6 +48,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSearch,
   onOpenVault,
   onOpenSettings,
+  onOpenAppearance,
   onToggleTheme,
   onLogout,
 }) => {
@@ -96,6 +99,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--bg-hover)] active:scale-95"
           >
             <Plus className="h-4 w-4" />
+          </button>
+          <button
+            onClick={onOpenAppearance}
+            title="Interfaces, Themes & Word Effects"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--accent)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--accent-soft)] active:scale-95"
+          >
+            <Palette className="h-4 w-4" />
           </button>
           <button
             onClick={onToggleTheme}

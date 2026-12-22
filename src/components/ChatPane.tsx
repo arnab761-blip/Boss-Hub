@@ -29,6 +29,8 @@ import {
   parseSqlUtc,
 } from "../lib/api";
 import { COLLAPSE_PANEL, MESSAGE_ENTER, PAGE_TRANSITION, SMOOTH_EASE } from "../lib/motion";
+import type { ChatInterfaceStyle, WordEffectRule } from "../lib/appearance";
+import { matchWordEffect } from "../lib/appearance";
 import { Avatar } from "./Avatar";
 import { VoiceMessagePlayer } from "./VoiceMessagePlayer";
 
@@ -39,6 +41,10 @@ interface ChatPaneProps {
   currentUser: User;
   typingUsers: string[];
   uploading: boolean;
+  interfaceStyle: ChatInterfaceStyle;
+  wordEffects: WordEffectRule[];
+  wordEffectsEnabled: boolean;
+  onTriggerWordEffect: (emoji: string, word?: string) => void;
   onBackMobile: () => void;
   onToggleInfo: () => void;
   onOpenPinned: () => void;
@@ -90,6 +96,10 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
   currentUser,
   typingUsers,
   uploading,
+  interfaceStyle,
+  wordEffects,
+  wordEffectsEnabled,
+  onTriggerWordEffect,
   onBackMobile,
   onToggleInfo,
   onOpenPinned,
@@ -478,6 +488,18 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
             {messages.map((m, idx) => {
               const prev = messages[idx - 1];
               const isSelf = m.user_id === currentUser.id;
+              const isDiscord = interfaceStyle === "discord";
+              const isInlineTime =
+                interfaceStyle === "telegram" || interfaceStyle === "whatsapp";
+              const isInstagram = interfaceStyle === "instagram";
+              const matchedEffect =
+                wordEffectsEnabled && !m.deleted_at && m.body
+                  ? matchWordEffect(m.body, wordEffects)
+                  : null;
+              const shortClock = parseSqlUtc(m.created_at).toLocaleTimeString([], {
+                hour: "numeric",
+                minute: "2-digit",
+              });
               const showDate = shouldShowDateDivider(prev, m);
               const isGrouped =
                 !showDate &&
@@ -501,34 +523,54 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                     initial={MESSAGE_ENTER.initial}
                     animate={MESSAGE_ENTER.animate}
                     transition={MESSAGE_ENTER.transition}
-                    className={`group flex items-end gap-2 ${
-                      isSelf ? "justify-end" : "justify-start"
-                    } ${isGrouped ? "mt-0.5" : "mt-3"}`}
+                    className={
+                      isDiscord
+                        ? `group flex w-full items-start gap-3 rounded-lg px-2.5 py-1 transition-colors hover:bg-black/5 dark:hover:bg-white/5 ${
+                            isGrouped ? "mt-0" : "mt-3 pt-1.5"
+                          }`
+                        : `group flex items-end gap-2 ${
+                            isSelf ? "justify-end" : "justify-start"
+                          } ${isGrouped ? "mt-0.5" : "mt-3"}`
+                    }
                   >
-                    {/* Other user's avatar */}
-                    {!isSelf && (
-                      <div className="w-7 shrink-0">
+                    {/* Avatar: always left in Discord, other user only in bubble layouts */}
+                    {(isDiscord || !isSelf) && (
+                      <div className={isDiscord ? "w-9 shrink-0 pt-0.5" : "w-7 shrink-0"}>
                         {!isGrouped && (
-                          <Avatar name={m.author_name} src={m.author_avatar} size="xs" />
+                          <Avatar
+                            name={m.author_name}
+                            src={m.author_avatar}
+                            size={isDiscord ? "sm" : "xs"}
+                          />
                         )}
                       </div>
                     )}
 
                     {/* Message column */}
                     <div
-                      className={`relative flex max-w-[85%] flex-col sm:max-w-[70%] ${
-                        isSelf ? "items-end" : "items-start"
+                      className={`relative flex flex-col ${
+                        isDiscord
+                          ? "min-w-0 flex-1 items-start"
+                          : `max-w-[85%] sm:max-w-[70%] ${
+                              isSelf ? "items-end" : "items-start"
+                            }`
                       }`}
                     >
                       {/* Author name & badges */}
-                      {!isGrouped && !m.deleted_at && (
+                      {!isGrouped && !m.deleted_at && (isDiscord || !isInlineTime || !isSelf) && (
                         <div
                           className={`mb-1 flex items-center gap-1.5 px-1 text-[11px] ${
-                            isSelf ? "flex-row-reverse" : ""
+                            !isDiscord && isSelf ? "flex-row-reverse" : ""
                           }`}
                         >
-                          <span className="font-semibold text-[var(--text-secondary)]">
-                            {isSelf ? "You" : m.author_name}
+                          <span
+                            className={`font-semibold ${
+                              isDiscord
+                                ? "text-[13px] text-[var(--text-primary)]"
+                                : "text-[var(--text-secondary)]"
+                            }`}
+                          >
+                            {isSelf && !isDiscord ? "You" : m.author_name}
                           </span>
                           <span className="text-[10px] text-[var(--text-muted)]">
                             {formatFullDateTime(m.created_at)}
@@ -636,21 +678,62 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                           >
                             {m.body && (
                               <div
-                                className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed shadow-[var(--shadow-sm)] transition-opacity duration-200 ${
-                                  isSelf
-                                    ? "bubble-self rounded-br-md text-white"
-                                    : "rounded-bl-md border border-[var(--border-color)]/70 bg-[var(--bg-bubble-other)] text-[var(--text-primary)] backdrop-blur-sm"
-                                } ${m._localStatus === "sending" ? "opacity-80" : "opacity-100"}`}
+                                className={
+                                  isDiscord
+                                    ? `whitespace-pre-wrap break-words text-[14.5px] leading-relaxed text-[var(--text-primary)] ${
+                                        m._localStatus === "sending" ? "opacity-75" : "opacity-100"
+                                      }`
+                                    : `whitespace-pre-wrap break-words px-3.5 py-2 text-[14px] leading-relaxed shadow-[var(--shadow-sm)] transition-opacity duration-200 ${
+                                        isInstagram
+                                          ? "rounded-[22px]"
+                                          : isInlineTime
+                                            ? isSelf
+                                              ? "rounded-xl rounded-br-xs"
+                                              : "rounded-xl rounded-bl-xs"
+                                            : isSelf
+                                              ? "rounded-2xl rounded-br-md"
+                                              : "rounded-2xl rounded-bl-md"
+                                      } ${
+                                        isSelf
+                                          ? "bubble-self"
+                                          : "border border-[var(--border-color)]/70 bg-[var(--bg-bubble-other)] text-[var(--text-primary)] backdrop-blur-sm"
+                                      } ${m._localStatus === "sending" ? "opacity-80" : "opacity-100"}`
+                                }
                               >
                                 {m.body}
                                 {m.edited_at && (
                                   <span
                                     className={`ml-1.5 text-[10px] ${
-                                      isSelf ? "text-white/70" : "text-[var(--text-muted)]"
+                                      isSelf && !isDiscord ? "opacity-70" : "text-[var(--text-muted)]"
                                     }`}
                                   >
                                     (edited)
                                   </span>
+                                )}
+                                {isInlineTime && !isDiscord && (
+                                  <span
+                                    className={`ml-2 inline-flex items-center gap-0.5 align-bottom text-[9.5px] ${
+                                      isSelf ? "opacity-75" : "text-[var(--text-muted)]"
+                                    }`}
+                                  >
+                                    {shortClock}
+                                    {isSelf && !m._localStatus && (
+                                      <Check className="inline h-3 w-3" />
+                                    )}
+                                  </span>
+                                )}
+                                {matchedEffect && (
+                                  <button
+                                    type="button"
+                                    title={`Replay ${matchedEffect.emoji} word effect`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onTriggerWordEffect(matchedEffect.emoji, matchedEffect.word);
+                                    }}
+                                    className="ml-1.5 inline-flex items-center rounded-full bg-white/20 px-1.5 py-0 text-[10px] leading-tight transition hover:scale-110 hover:bg-white/30"
+                                  >
+                                    {matchedEffect.emoji}
+                                  </button>
                                 )}
                               </div>
                             )}

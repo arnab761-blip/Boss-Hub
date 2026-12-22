@@ -2,16 +2,22 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
+/* ============================================================================
+   1. COLOR THEME PRESETS (compatible with BOTH Light and Dark modes)
+   ============================================================================ */
+
+:root,
+:root[data-theme-preset="aura"] {
   --bg-app: #d8e2f6;
   --bg-panel: rgba(255, 255, 255, 0.52);
-  --bg-panel-strong: rgba(255, 255, 255, 0.68);
+  --bg-panel-strong: rgba(255, 255, 255, 0.72);
   --bg-panel-solid: #f8faff;
   --bg-subtle: rgba(255, 255, 255, 0.56);
   --bg-hover: rgba(255, 255, 255, 0.78);
   --bg-active: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(139, 92, 246, 0.16) 100%);
-  --bg-bubble-other: rgba(255, 255, 255, 0.86);
+  --bg-bubble-other: rgba(255, 255, 255, 0.88);
   --bg-bubble-self: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  --bubble-self-text: #ffffff;
   --text-primary: #0f172a;
   --text-secondary: #334155;
   --text-muted: #5b6b82;
@@ -20,22 +26,29 @@
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-soft: rgba(37, 99, 235, 0.14);
+  --aura-1: rgba(56, 189, 248, 0.58);
+  --aura-2: rgba(139, 92, 246, 0.54);
+  --aura-3: rgba(45, 212, 191, 0.46);
+  --aura-4: rgba(244, 114, 182, 0.42);
+  --aura-5: rgba(129, 140, 248, 0.28);
   --shadow-sm: 0 4px 16px rgba(30, 41, 90, 0.08);
   --shadow-md: 0 18px 46px rgba(30, 41, 90, 0.14);
   --font-body: "Plus Jakarta Sans", "Hind Siliguri", system-ui, sans-serif;
   --font-display: "Space Grotesk", "Hind Siliguri", system-ui, sans-serif;
 }
 
-.dark {
+.dark,
+.dark[data-theme-preset="aura"] {
   --bg-app: #060914;
-  --bg-panel: rgba(13, 20, 38, 0.52);
-  --bg-panel-strong: rgba(17, 25, 48, 0.68);
+  --bg-panel: rgba(13, 20, 38, 0.54);
+  --bg-panel-strong: rgba(17, 25, 48, 0.74);
   --bg-panel-solid: #0f172a;
   --bg-subtle: rgba(30, 41, 68, 0.52);
   --bg-hover: rgba(51, 65, 102, 0.58);
   --bg-active: linear-gradient(135deg, rgba(59, 130, 246, 0.28) 0%, rgba(139, 92, 246, 0.26) 100%);
-  --bg-bubble-other: rgba(26, 36, 62, 0.84);
+  --bg-bubble-other: rgba(26, 36, 62, 0.86);
   --bg-bubble-self: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 58%, #ec4899 100%);
+  --bubble-self-text: #ffffff;
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
@@ -44,9 +57,286 @@
   --accent: #60a5fa;
   --accent-hover: #93c5fd;
   --accent-soft: rgba(96, 165, 250, 0.18);
+  --aura-1: rgba(37, 99, 235, 0.56);
+  --aura-2: rgba(124, 58, 237, 0.55);
+  --aura-3: rgba(6, 182, 212, 0.36);
+  --aura-4: rgba(236, 72, 153, 0.32);
+  --aura-5: rgba(79, 70, 229, 0.22);
   --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.32);
   --shadow-md: 0 22px 54px rgba(0, 0, 0, 0.58);
 }
+
+/* Ocean Mist */
+:root[data-theme-preset="ocean"] {
+  --bg-app: #cceef5;
+  --bg-active: linear-gradient(135deg, rgba(2, 132, 199, 0.2) 0%, rgba(20, 184, 166, 0.18) 100%);
+  --bg-bubble-self: linear-gradient(135deg, #0284c7 0%, #0d9488 100%);
+  --accent: #0284c7;
+  --accent-hover: #0369a1;
+  --accent-soft: rgba(2, 132, 199, 0.14);
+  --aura-1: rgba(14, 165, 233, 0.56);
+  --aura-2: rgba(20, 184, 166, 0.5);
+  --aura-3: rgba(56, 189, 248, 0.45);
+  --aura-4: rgba(45, 212, 191, 0.42);
+  --aura-5: rgba(99, 102, 241, 0.18);
+}
+
+.dark[data-theme-preset="ocean"] {
+  --bg-app: #04101a;
+  --bg-bubble-self: linear-gradient(135deg, #0284c7 0%, #06b6d4 55%, #14b8a6 100%);
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-soft: rgba(56, 189, 248, 0.18);
+  --aura-1: rgba(2, 132, 199, 0.56);
+  --aura-2: rgba(13, 148, 136, 0.48);
+  --aura-3: rgba(6, 182, 212, 0.36);
+  --aura-4: rgba(16, 185, 129, 0.28);
+  --aura-5: rgba(3, 105, 161, 0.25);
+}
+
+/* Sunset Velvet */
+:root[data-theme-preset="sunset"] {
+  --bg-app: #fde4ec;
+  --bg-active: linear-gradient(135deg, rgba(249, 115, 22, 0.2) 0%, rgba(236, 72, 153, 0.18) 100%);
+  --bg-bubble-self: linear-gradient(135deg, #f97316 0%, #e11d48 55%, #9333ea 100%);
+  --accent: #e11d48;
+  --accent-hover: #be123c;
+  --accent-soft: rgba(225, 29, 72, 0.14);
+  --aura-1: rgba(251, 146, 60, 0.56);
+  --aura-2: rgba(244, 114, 182, 0.56);
+  --aura-3: rgba(192, 132, 252, 0.44);
+  --aura-4: rgba(251, 191, 36, 0.38);
+  --aura-5: rgba(244, 63, 94, 0.2);
+}
+
+.dark[data-theme-preset="sunset"] {
+  --bg-app: #160916;
+  --bg-panel: rgba(28, 14, 34, 0.54);
+  --bg-panel-solid: #1e1026;
+  --bg-subtle: rgba(48, 22, 54, 0.52);
+  --bg-hover: rgba(74, 34, 78, 0.56);
+  --bg-bubble-other: rgba(42, 22, 48, 0.86);
+  --bg-bubble-self: linear-gradient(135deg, #f97316 0%, #ec4899 55%, #9333ea 100%);
+  --accent: #fb7185;
+  --accent-hover: #fda4af;
+  --accent-soft: rgba(251, 113, 133, 0.18);
+  --aura-1: rgba(234, 88, 12, 0.44);
+  --aura-2: rgba(219, 39, 119, 0.5);
+  --aura-3: rgba(147, 51, 234, 0.42);
+  --aura-4: rgba(245, 158, 11, 0.22);
+  --aura-5: rgba(190, 24, 93, 0.24);
+}
+
+/* Emerald Luxe */
+:root[data-theme-preset="emerald"] {
+  --bg-app: #d3f2e6;
+  --bg-active: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(13, 148, 136, 0.16) 100%);
+  --bg-bubble-self: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-soft: rgba(5, 150, 105, 0.14);
+  --aura-1: rgba(52, 211, 153, 0.52);
+  --aura-2: rgba(45, 212, 191, 0.48);
+  --aura-3: rgba(163, 230, 53, 0.34);
+  --aura-4: rgba(56, 189, 248, 0.32);
+  --aura-5: rgba(16, 185, 129, 0.22);
+}
+
+.dark[data-theme-preset="emerald"] {
+  --bg-app: #04130f;
+  --bg-panel: rgba(8, 26, 22, 0.54);
+  --bg-panel-solid: #0b201b;
+  --bg-subtle: rgba(16, 44, 38, 0.52);
+  --bg-hover: rgba(26, 62, 54, 0.58);
+  --bg-bubble-other: rgba(16, 42, 36, 0.86);
+  --bg-bubble-self: linear-gradient(135deg, #059669 0%, #10b981 55%, #0d9488 100%);
+  --accent: #34d399;
+  --accent-hover: #6ee7b7;
+  --accent-soft: rgba(52, 211, 153, 0.18);
+  --aura-1: rgba(16, 185, 129, 0.48);
+  --aura-2: rgba(13, 148, 136, 0.46);
+  --aura-3: rgba(34, 197, 94, 0.3);
+  --aura-4: rgba(6, 182, 212, 0.26);
+  --aura-5: rgba(4, 120, 87, 0.24);
+}
+
+/* Royal Indigo + Gold */
+:root[data-theme-preset="royal"] {
+  --bg-app: #e1def8;
+  --bg-active: linear-gradient(135deg, rgba(67, 56, 202, 0.2) 0%, rgba(245, 158, 11, 0.16) 100%);
+  --bg-bubble-self: linear-gradient(135deg, #4338ca 0%, #6d28d9 65%, #b45309 100%);
+  --accent: #4338ca;
+  --accent-hover: #3730a3;
+  --accent-soft: rgba(67, 56, 202, 0.14);
+  --aura-1: rgba(99, 102, 241, 0.54);
+  --aura-2: rgba(139, 92, 246, 0.48);
+  --aura-3: rgba(245, 158, 11, 0.34);
+  --aura-4: rgba(217, 70, 239, 0.32);
+  --aura-5: rgba(79, 70, 229, 0.24);
+}
+
+.dark[data-theme-preset="royal"] {
+  --bg-app: #0c091c;
+  --bg-panel: rgba(20, 15, 42, 0.56);
+  --bg-panel-solid: #171230;
+  --bg-subtle: rgba(34, 26, 68, 0.54);
+  --bg-hover: rgba(52, 42, 92, 0.6);
+  --bg-bubble-other: rgba(32, 24, 62, 0.86);
+  --bg-bubble-self: linear-gradient(135deg, #4f46e5 0%, #7c3aed 65%, #d97706 100%);
+  --accent: #a78bfa;
+  --accent-hover: #c4b5fd;
+  --accent-soft: rgba(167, 139, 250, 0.2);
+  --aura-1: rgba(79, 70, 229, 0.54);
+  --aura-2: rgba(124, 58, 237, 0.52);
+  --aura-3: rgba(245, 158, 11, 0.24);
+  --aura-4: rgba(192, 38, 211, 0.28);
+  --aura-5: rgba(67, 56, 202, 0.24);
+}
+
+/* Noir Minimal */
+:root[data-theme-preset="noir"] {
+  --bg-app: #e2e8f0;
+  --bg-active: linear-gradient(135deg, rgba(15, 23, 42, 0.14) 0%, rgba(71, 85, 105, 0.12) 100%);
+  --bg-bubble-self: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+  --accent: #0f172a;
+  --accent-hover: #334155;
+  --accent-soft: rgba(15, 23, 42, 0.1);
+  --aura-1: rgba(148, 163, 184, 0.42);
+  --aura-2: rgba(203, 213, 225, 0.55);
+  --aura-3: rgba(100, 116, 139, 0.26);
+  --aura-4: rgba(226, 232, 240, 0.5);
+  --aura-5: rgba(71, 85, 105, 0.16);
+}
+
+.dark[data-theme-preset="noir"] {
+  --bg-app: #09090b;
+  --bg-panel: rgba(20, 20, 24, 0.68);
+  --bg-panel-solid: #18181b;
+  --bg-subtle: rgba(39, 39, 42, 0.62);
+  --bg-hover: rgba(63, 63, 70, 0.6);
+  --bg-bubble-other: rgba(39, 39, 42, 0.9);
+  --bg-bubble-self: linear-gradient(135deg, #f4f4f5 0%, #d4d4d8 100%);
+  --bubble-self-text: #09090b;
+  --accent: #e4e4e7;
+  --accent-hover: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.14);
+  --aura-1: rgba(113, 113, 122, 0.24);
+  --aura-2: rgba(63, 63, 70, 0.34);
+  --aura-3: rgba(161, 161, 170, 0.16);
+  --aura-4: rgba(39, 39, 42, 0.3);
+  --aura-5: rgba(82, 82, 91, 0.18);
+}
+
+/* ============================================================================
+   2. CHAT INTERFACE STYLE OVERRIDES (Messenger / Telegram / WhatsApp / Instagram / Discord)
+   ============================================================================ */
+
+/* Telegram Style */
+[data-interface="telegram"] .aura-chat-surface {
+  background-color: rgba(214, 236, 224, 0.45);
+  background-image:
+    radial-gradient(rgba(42, 171, 238, 0.12) 1px, transparent 1px),
+    radial-gradient(at 15% 20%, rgba(42, 171, 238, 0.22) 0px, transparent 50%),
+    radial-gradient(at 85% 80%, rgba(52, 211, 153, 0.2) 0px, transparent 50%);
+  background-size: 20px 20px, 100% 100%, 100% 100%;
+}
+
+.dark[data-interface="telegram"] .aura-chat-surface {
+  background-color: rgba(14, 22, 33, 0.72);
+  background-image:
+    radial-gradient(rgba(82, 136, 193, 0.12) 1px, transparent 1px),
+    radial-gradient(at 20% 25%, rgba(42, 171, 238, 0.16) 0px, transparent 55%),
+    radial-gradient(at 80% 75%, rgba(30, 58, 95, 0.25) 0px, transparent 55%);
+  background-size: 20px 20px, 100% 100%, 100% 100%;
+}
+
+[data-interface="telegram"] .bubble-self {
+  background: #effdde;
+  color: #0f172a !important;
+  border: 1px solid rgba(74, 178, 86, 0.22);
+}
+
+.dark[data-interface="telegram"] .bubble-self {
+  background: #2b5278;
+  color: #f8fafc !important;
+  border: 1px solid rgba(82, 136, 193, 0.35);
+}
+
+/* WhatsApp Style */
+[data-interface="whatsapp"] .aura-chat-surface {
+  background-color: rgba(235, 228, 216, 0.78);
+  background-image:
+    radial-gradient(rgba(17, 27, 33, 0.08) 1.1px, transparent 1.1px),
+    radial-gradient(rgba(16, 185, 129, 0.06) 1.1px, transparent 1.1px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+.dark[data-interface="whatsapp"] .aura-chat-surface {
+  background-color: rgba(11, 20, 26, 0.86);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.05) 1.1px, transparent 1.1px),
+    radial-gradient(rgba(0, 168, 132, 0.08) 1.1px, transparent 1.1px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+[data-interface="whatsapp"] .bubble-self {
+  background: #d9fdd3;
+  color: #111b21 !important;
+  border: 1px solid rgba(0, 168, 132, 0.22);
+}
+
+.dark[data-interface="whatsapp"] .bubble-self {
+  background: #005c4b;
+  color: #e9edef !important;
+  border: 1px solid rgba(0, 168, 132, 0.35);
+}
+
+/* Instagram DM Style */
+[data-interface="instagram"] .aura-chat-surface {
+  background-color: rgba(255, 250, 252, 0.62);
+  background-image:
+    radial-gradient(at 15% 15%, rgba(245, 133, 41, 0.16) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgba(221, 42, 123, 0.16) 0px, transparent 48%),
+    radial-gradient(at 60% 90%, rgba(129, 52, 175, 0.14) 0px, transparent 52%);
+}
+
+.dark[data-interface="instagram"] .aura-chat-surface {
+  background-color: rgba(8, 8, 10, 0.78);
+  background-image:
+    radial-gradient(at 15% 15%, rgba(245, 133, 41, 0.14) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgba(221, 42, 123, 0.16) 0px, transparent 48%),
+    radial-gradient(at 60% 90%, rgba(129, 52, 175, 0.16) 0px, transparent 52%);
+}
+
+[data-interface="instagram"] .bubble-self {
+  background: linear-gradient(135deg, #f58529 0%, #dd2a7b 48%, #8134af 100%);
+  color: #ffffff !important;
+}
+
+/* Discord Style */
+[data-interface="discord"] .aura-chat-surface {
+  background-color: rgba(242, 243, 245, 0.88);
+  background-image: none;
+}
+
+.dark[data-interface="discord"] .aura-chat-surface {
+  background-color: rgba(49, 51, 56, 0.94);
+  background-image: none;
+}
+
+[data-interface="discord"] .aura-glass {
+  background-color: rgba(235, 237, 239, 0.92);
+}
+
+.dark[data-interface="discord"] .aura-glass {
+  background-color: rgba(43, 45, 49, 0.96);
+}
+
+/* ============================================================================
+   3. BASE & AURA CANVAS
+   ============================================================================ */
 
 * {
   box-sizing: border-box;
@@ -80,7 +370,6 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Distinctive geometric display typography for headings, logo & key labels */
 h1,
 h2,
 h3,
@@ -89,35 +378,30 @@ h3,
   letter-spacing: -0.02em;
 }
 
-/* Signature Unmistakable Aura-Forming Background (rich silk aura gradients + bespoke SVG wave contours) */
 .aura-canvas {
   position: relative;
-  background-color: #dbe4f8;
+  background-color: var(--bg-app);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800' viewBox='0 0 1200 800'%3E%3Cg fill='none' stroke='%234f46e5' stroke-opacity='0.14' stroke-width='1.2'%3E%3Cpath d='M-100 180 C220 40, 480 340, 820 190 S1180 60, 1340 220'/%3E%3Cpath d='M-100 250 C240 110, 500 410, 840 260 S1200 130, 1340 290'/%3E%3Cpath d='M-100 540 C260 360, 540 680, 880 480 S1200 380, 1360 560'/%3E%3Cpath d='M-100 610 C260 430, 540 750, 880 550 S1200 450, 1360 630'/%3E%3Ccircle cx='980' cy='160' r='170'/%3E%3Ccircle cx='980' cy='160' r='230'/%3E%3Ccircle cx='180' cy='680' r='210'/%3E%3Ccircle cx='180' cy='680' r='280'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(at 8% 12%, rgba(56, 189, 248, 0.58) 0px, transparent 46%),
-    radial-gradient(at 88% 10%, rgba(139, 92, 246, 0.54) 0px, transparent 46%),
-    radial-gradient(at 74% 88%, rgba(45, 212, 191, 0.46) 0px, transparent 48%),
-    radial-gradient(at 18% 86%, rgba(244, 114, 182, 0.42) 0px, transparent 46%),
-    radial-gradient(at 50% 48%, rgba(129, 140, 248, 0.28) 0px, transparent 58%);
+    radial-gradient(at 8% 12%, var(--aura-1) 0px, transparent 46%),
+    radial-gradient(at 88% 10%, var(--aura-2) 0px, transparent 46%),
+    radial-gradient(at 74% 88%, var(--aura-3) 0px, transparent 48%),
+    radial-gradient(at 18% 86%, var(--aura-4) 0px, transparent 46%),
+    radial-gradient(at 50% 48%, var(--aura-5) 0px, transparent 58%);
   background-size: cover, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
   background-position: center;
 }
 
 .dark .aura-canvas {
-  background-color: #070b18;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800' viewBox='0 0 1200 800'%3E%3Cg fill='none' stroke='%23818cf8' stroke-opacity='0.18' stroke-width='1.2'%3E%3Cpath d='M-100 180 C220 40, 480 340, 820 190 S1180 60, 1340 220'/%3E%3Cpath d='M-100 250 C240 110, 500 410, 840 260 S1200 130, 1340 290'/%3E%3Cpath d='M-100 540 C260 360, 540 680, 880 480 S1200 380, 1360 560'/%3E%3Cpath d='M-100 610 C260 430, 540 750, 880 550 S1200 450, 1360 630'/%3E%3Ccircle cx='980' cy='160' r='170'/%3E%3Ccircle cx='980' cy='160' r='230'/%3E%3Ccircle cx='180' cy='680' r='210'/%3E%3Ccircle cx='180' cy='680' r='280'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(at 10% 14%, rgba(37, 99, 235, 0.56) 0px, transparent 48%),
-    radial-gradient(at 88% 12%, rgba(124, 58, 237, 0.55) 0px, transparent 48%),
-    radial-gradient(at 78% 88%, rgba(6, 182, 212, 0.36) 0px, transparent 48%),
-    radial-gradient(at 18% 86%, rgba(236, 72, 153, 0.32) 0px, transparent 46%),
-    radial-gradient(at 50% 48%, rgba(79, 70, 229, 0.22) 0px, transparent 58%);
-  background-size: cover, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-  background-position: center;
+    radial-gradient(at 10% 14%, var(--aura-1) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, var(--aura-2) 0px, transparent 48%),
+    radial-gradient(at 78% 88%, var(--aura-3) 0px, transparent 48%),
+    radial-gradient(at 18% 86%, var(--aura-4) 0px, transparent 46%),
+    radial-gradient(at 50% 48%, var(--aura-5) 0px, transparent 58%);
 }
 
-/* Transparent architectural dot-grid chat surface letting the aura shine right through */
 .aura-chat-surface {
   background-color: rgba(255, 255, 255, 0.22);
   background-image: radial-gradient(rgba(79, 70, 229, 0.14) 1px, transparent 1px);
@@ -132,7 +416,6 @@ h3,
   background-size: 24px 24px;
 }
 
-/* Frosted glass panel utility with crisp specular edge */
 .aura-glass {
   background-color: var(--bg-panel);
   backdrop-filter: blur(22px) saturate(165%);
@@ -144,7 +427,6 @@ h3,
   box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Active channel luminous highlight */
 .aura-active-item {
   background: var(--bg-active);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 12px rgba(59, 130, 246, 0.12);
@@ -154,12 +436,11 @@ h3,
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 14px rgba(59, 130, 246, 0.18);
 }
 
-/* Self message gradient bubble */
 .bubble-self {
   background: var(--bg-bubble-self);
+  color: var(--bubble-self-text);
 }
 
-/* Glowing emblem rings for empty chat card */
 .aura-orb {
   box-shadow:
     0 14px 36px rgba(59, 130, 246, 0.38),
@@ -174,7 +455,10 @@ h3,
     0 0 0 24px rgba(167, 139, 250, 0.12);
 }
 
-/* Bespoke Aura-Forming Upload Card (60 FPS GPU transform/opacity only) */
+/* ============================================================================
+   4. AURA-FORMING UPLOAD CARD & WORD EFFECT PARTICLE ANIMATIONS (60 FPS GPU)
+   ============================================================================ */
+
 @keyframes auraSpin {
   0% {
     transform: rotate(0deg);
@@ -202,6 +486,55 @@ h3,
     opacity: 0.85;
     transform: scale(1.04);
   }
+}
+
+@keyframes wordBurstRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(calc(var(--we-drift) * 0.2), -14vh, 0) scale(1.18) rotate(calc(var(--we-rotate) * 0.4));
+  }
+  75% {
+    opacity: 1;
+    transform: translate3d(calc(var(--we-drift) * 0.8), -74vh, 0) scale(1) rotate(var(--we-rotate));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--we-drift), -98vh, 0) scale(0.75) rotate(calc(var(--we-rotate) * 1.4));
+  }
+}
+
+@keyframes wordBadgePop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.04);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.92);
+  }
+}
+
+.word-effect-particle {
+  animation-name: wordBurstRise;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: forwards;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.22));
+}
+
+.word-effect-badge {
+  animation: wordBadgePop 1.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .aura-upload-card {

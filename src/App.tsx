@@ -5,9 +5,12 @@ import { LoginScreen } from "./components/LoginScreen";
 import { NewChannelModal } from "./components/NewChannelModal";
 import type { RightTab } from "./components/RightPanel";
 import { RightPanel } from "./components/RightPanel";
+import type { SettingsTab } from "./components/SettingsModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { Sidebar } from "./components/Sidebar";
 import { FilePreviewModal, VaultModal } from "./components/VaultModal";
+import type { WordEffectBurst } from "./components/WordEffectOverlay";
+import { WordEffectOverlay } from "./components/WordEffectOverlay";
 import type {
   AuthStatus,
   Channel,
@@ -20,6 +23,22 @@ import type {
   WorkspaceInfo,
 } from "./lib/api";
 import { api, uploadWithProgress } from "./lib/api";
+import type {
+  ChatInterfaceStyle,
+  ColorThemePreset,
+  WordEffectRule,
+} from "./lib/appearance";
+import {
+  loadColorTheme,
+  loadInterfaceStyle,
+  loadWordEffects,
+  loadWordEffectsEnabled,
+  matchWordEffect,
+  saveColorTheme,
+  saveInterfaceStyle,
+  saveWordEffects,
+  saveWordEffectsEnabled,
+} from "./lib/appearance";
 import { MODAL_BACKDROP, PAGE_TRANSITION, SMOOTH_EASE } from "./lib/motion";
 
 export default function App() {
@@ -33,6 +52,25 @@ export default function App() {
       return false;
     }
   });
+  const [interfaceStyle, setInterfaceStyle] = useState<ChatInterfaceStyle>(loadInterfaceStyle);
+  const [themePreset, setThemePreset] = useState<ColorThemePreset>(loadColorTheme);
+  const [wordEffects, setWordEffects] = useState<WordEffectRule[]>(loadWordEffects);
+  const [wordEffectsEnabled, setWordEffectsEnabled] = useState<boolean>(loadWordEffectsEnabled);
+  const [effectBurst, setEffectBurst] = useState<WordEffectBurst | null>(null);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>("appearance");
+
+  const wordEffectsRef = useRef({ rules: wordEffects, enabled: wordEffectsEnabled });
+  wordEffectsRef.current = { rules: wordEffects, enabled: wordEffectsEnabled };
+  const burstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const triggerWordEffect = useCallback((emoji: string, word?: string) => {
+    const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    setEffectBurst({ id, emoji, word });
+    if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
+    burstTimerRef.current = setTimeout(() => {
+      setEffectBurst((curr) => (curr?.id === id ? null : curr));
+    }, 2350);
+  }, []);
 
   const [booting, setBooting] = useState(true);
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
@@ -178,6 +216,24 @@ export default function App() {
     }
   }, [darkMode]);
 
+  useEffect(() => {
+    document.documentElement.setAttribute("data-interface", interfaceStyle);
+    saveInterfaceStyle(interfaceStyle);
+  }, [interfaceStyle]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme-preset", themePreset);
+    saveColorTheme(themePreset);
+  }, [themePreset]);
+
+  useEffect(() => {
+    saveWordEffects(wordEffects);
+  }, [wordEffects]);
+
+  useEffect(() => {
+    saveWordEffectsEnabled(wordEffectsEnabled);
+  }, [wordEffectsEnabled]);
+
   // Global Ctrl+K shortcut for search
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -312,6 +368,15 @@ export default function App() {
                 prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
               );
               api(`/api/channels/${incoming.channel_id}/read`, { method: "POST" }).catch(() => {});
+              // Trigger live word effect when someone else sends a matching keyword!
+              if (
+                incoming.user_id !== user?.id &&
+                incoming.body &&
+                wordEffectsRef.current.enabled
+              ) {
+                const hit = matchWordEffect(incoming.body, wordEffectsRef.current.rules);
+                if (hit) triggerWordEffect(hit.emoji, hit.word);
+              }
             }
             loadChannels().catch(() => {});
           } else if (data.type === "message:updated") {
@@ -507,6 +572,10 @@ export default function App() {
     };
 
     setMessages((prev) => [...prev, optimistic]);
+    if (wordEffectsRef.current.enabled) {
+      const hit = matchWordEffect(payload.body, wordEffectsRef.current.rules);
+      if (hit) triggerWordEffect(hit.emoji, hit.word);
+    }
     setChannels((prev) =>
       prev.map((c) =>
         c.id === channelId
@@ -752,7 +821,14 @@ export default function App() {
                 onOpenNewChannel={() => openModal("new-channel")}
                 onOpenSearch={() => openModal("search")}
                 onOpenVault={() => openModal("vault")}
-                onOpenSettings={() => openModal("settings")}
+                onOpenSettings={() => {
+                  setSettingsInitialTab("team");
+                  openModal("settings");
+                }}
+                onOpenAppearance={() => {
+                  setSettingsInitialTab("appearance");
+                  openModal("settings");
+                }}
                 onToggleTheme={() => setDarkMode((d) => !d)}
                 onLogout={handleLogout}
               />
@@ -767,6 +843,10 @@ export default function App() {
                 currentUser={user}
                 typingUsers={typingUsers}
                 uploading={uploading}
+                interfaceStyle={interfaceStyle}
+                wordEffects={wordEffects}
+                wordEffectsEnabled={wordEffectsEnabled}
+                onTriggerWordEffect={triggerWordEffect}
                 onBackMobile={handleBackMobile}
                 onToggleInfo={handleToggleRightPanel}
                 onOpenPinned={() => {
@@ -828,7 +908,10 @@ export default function App() {
                       onCreateTask={handleCreateTask}
                       onUpdateTaskStatus={handleUpdateTaskStatus}
                       onDeleteTask={handleDeleteTask}
-                      onOpenSettings={() => openModal("settings")}
+                      onOpenSettings={() => {
+                        setSettingsInitialTab("team");
+                        openModal("settings");
+                      }}
                     />
                   </motion.div>
                 </motion.div>
@@ -863,10 +946,25 @@ export default function App() {
               {modal === "settings" && (
                 <SettingsModal
                   key="modal-settings"
+                  initialTab={settingsInitialTab}
                   user={user}
                   workspace={workspace}
                   authStatus={authStatus}
                   members={members}
+                  darkMode={darkMode}
+                  interfaceStyle={interfaceStyle}
+                  themePreset={themePreset}
+                  wordEffects={wordEffects}
+                  wordEffectsEnabled={wordEffectsEnabled}
+                  onToggleDarkMode={() => setDarkMode((d) => !d)}
+                  onChangeInterface={(s) => {
+                    setInterfaceStyle(s);
+                    showToast(`Switched interface to ${s.charAt(0).toUpperCase() + s.slice(1)}`);
+                  }}
+                  onChangeThemePreset={setThemePreset}
+                  onChangeWordEffects={setWordEffects}
+                  onToggleWordEffectsEnabled={setWordEffectsEnabled}
+                  onPreviewWordEffect={triggerWordEffect}
                   onClose={closeModal}
                   onRefreshMembers={loadMembers}
                   onWorkspaceUpdated={(next) =>
@@ -905,6 +1003,7 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      <WordEffectOverlay burst={effectBurst} />
     </MotionConfig>
   );
 }

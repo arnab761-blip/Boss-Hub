@@ -23,6 +23,10 @@
           if (saved === "dark" || (!saved && prefersDark)) {
             document.documentElement.classList.add("dark");
           }
+          var iface = localStorage.getItem("boss-hub-interface") || "messenger";
+          var preset = localStorage.getItem("boss-hub-theme-preset") || "aura";
+          document.documentElement.setAttribute("data-interface", iface);
+          document.documentElement.setAttribute("data-theme-preset", preset);
         } catch (e) {}
       })();
     </script>
