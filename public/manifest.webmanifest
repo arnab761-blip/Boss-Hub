@@ -1,17 +1,39 @@
 {
+  "id": "/",
   "name": "Boss Hub",
   "short_name": "Boss Hub",
-  "description": "Private project chat, central PDF & file vault, pinned decisions, and tasks.",
+  "description": "Private project chat, central PDF & file vault, voice messages, pinned decisions, and tasks.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#0084FF",
+  "orientation": "portrait-primary",
+  "background_color": "#060914",
+  "theme_color": "#2563EB",
+  "categories": ["productivity", "business", "social"],
   "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
