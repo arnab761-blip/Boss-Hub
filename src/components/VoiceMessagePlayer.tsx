@@ -157,12 +157,25 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = ({
       : 0;
   const progressPct = progressRatio * 100;
 
+  // All colors derive from contrast-paired semantic CSS variables so every
+  // interface (Messenger/Telegram/WhatsApp/Instagram/Discord) & theme stays crisp
+  // in BOTH Light and Dark modes.
+  const barActiveColor = isSelf ? "var(--bubble-self-bar-active)" : "var(--accent)";
+  const barInactiveColor = isSelf
+    ? "var(--bubble-self-bar-inactive)"
+    : "rgba(100, 116, 139, 0.34)";
+  const mutedTextColor = isSelf ? "var(--bubble-self-muted)" : "var(--text-muted)";
+  const chipBg = isSelf ? "var(--bubble-self-chip)" : "var(--bg-subtle)";
+  const chipColor = isSelf ? "var(--bubble-self-text)" : "var(--text-secondary)";
+  const playBg = isSelf ? "var(--bubble-self-play-bg)" : "var(--accent)";
+  const playFg = isSelf ? "var(--bubble-self-play-fg)" : "#ffffff";
+
   return (
     <div
       onClick={(e) => e.stopPropagation()}
       className={`flex w-full min-w-[240px] max-w-[min(310px,80vw)] items-center gap-2.5 rounded-2xl px-3 py-2.5 shadow-[var(--shadow-sm)] ${
         isSelf
-          ? "bubble-self text-white"
+          ? "bubble-self"
           : "border border-[var(--border-color)]/70 bg-[var(--bg-bubble-other)] text-[var(--text-primary)] backdrop-blur-sm"
       }`}
     >
@@ -206,11 +219,8 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = ({
         type="button"
         onClick={togglePlay}
         aria-label={playing ? "Pause voice message" : "Play voice message"}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95 ${
-          isSelf
-            ? "bg-white text-blue-600 shadow-sm"
-            : "bg-[var(--accent)] text-white shadow-sm"
-        }`}
+        style={{ backgroundColor: playBg, color: playFg }}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-sm transition-transform duration-150 hover:scale-105 active:scale-95"
       >
         {playing ? (
           <Pause className="h-4 w-4 fill-current" />
@@ -237,29 +247,26 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = ({
             return (
               <span
                 key={idx}
-                style={{ height: `${heightPct}%` }}
-                className={`flex-1 rounded-full transition-colors duration-100 ${
-                  active
-                    ? isSelf
-                      ? "bg-white"
-                      : "bg-[var(--accent)]"
-                    : isSelf
-                      ? "bg-white/35"
-                      : "bg-slate-400/35 dark:bg-white/25"
-                }`}
+                style={{
+                  height: `${heightPct}%`,
+                  backgroundColor: active ? barActiveColor : barInactiveColor,
+                }}
+                className="flex-1 rounded-full transition-colors duration-100"
               />
             );
           })}
 
           {/* Continuous glowing playhead dot moving smoothly left -> right */}
           <span
-            style={{ left: `${progressPct}%` }}
-            className={`pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-md transition-opacity duration-150 ${
+            style={{
+              left: `${progressPct}%`,
+              backgroundColor: barActiveColor,
+              boxShadow: isSelf
+                ? "0 0 0 3px var(--bubble-self-ring)"
+                : "0 0 0 3px var(--accent-soft)",
+            }}
+            className={`pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-150 ${
               progressPct > 0 || playing ? "opacity-100" : "opacity-0"
-            } ${
-              isSelf
-                ? "bg-white ring-2 ring-blue-300/60"
-                : "bg-[var(--accent)] ring-2 ring-blue-400/40"
             }`}
           />
         </div>
@@ -267,22 +274,18 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = ({
         {/* Continuous bottom thin progress line */}
         <div
           onClick={handleSeekBar}
-          className={`mt-1 h-[3px] w-full cursor-pointer overflow-hidden rounded-full ${
-            isSelf ? "bg-white/25" : "bg-slate-400/25 dark:bg-white/15"
-          }`}
+          style={{ backgroundColor: barInactiveColor }}
+          className="mt-1 h-[3px] w-full cursor-pointer overflow-hidden rounded-full"
         >
           <div
-            style={{ width: `${progressPct}%` }}
-            className={`h-full rounded-full ${
-              isSelf ? "bg-white" : "bg-[var(--accent)]"
-            }`}
+            style={{ width: `${progressPct}%`, backgroundColor: barActiveColor }}
+            className="h-full rounded-full"
           />
         </div>
 
         <div
-          className={`mt-1 flex items-center justify-between text-[10px] font-medium ${
-            isSelf ? "text-white/85" : "text-[var(--text-muted)]"
-          }`}
+          style={{ color: mutedTextColor }}
+          className="mt-1 flex items-center justify-between text-[10px] font-medium"
         >
           <span>
             {duration > 0
@@ -294,11 +297,8 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = ({
               type="button"
               onClick={cycleSpeed}
               title="Playback speed"
-              className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold transition ${
-                isSelf
-                  ? "bg-white/20 text-white hover:bg-white/30"
-                  : "bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-              }`}
+              style={{ backgroundColor: chipBg, color: chipColor }}
+              className="rounded-full px-1.5 py-0.5 text-[9px] font-bold transition hover:opacity-90"
             >
               {speed}x
             </button>
@@ -306,7 +306,8 @@ export const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = ({
               href={`${src}?download=1`}
               title="Download audio"
               onClick={(e) => e.stopPropagation()}
-              className="opacity-80 hover:opacity-100"
+              style={{ color: mutedTextColor }}
+              className="opacity-85 transition hover:opacity-100"
             >
               <Download className="h-3 w-3" />
             </a>

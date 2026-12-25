@@ -730,7 +730,19 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                                       e.stopPropagation();
                                       onTriggerWordEffect(matchedEffect.emoji, matchedEffect.word);
                                     }}
-                                    className="ml-1.5 inline-flex items-center rounded-full bg-white/20 px-1.5 py-0 text-[10px] leading-tight transition hover:scale-110 hover:bg-white/30"
+                                    style={
+                                      isSelf && !isDiscord
+                                        ? {
+                                            backgroundColor: "var(--bubble-self-chip)",
+                                            color: "var(--bubble-self-text)",
+                                          }
+                                        : undefined
+                                    }
+                                    className={`ml-1.5 inline-flex items-center rounded-full px-1.5 py-0 text-[10px] leading-tight transition hover:scale-110 ${
+                                      isSelf && !isDiscord
+                                        ? ""
+                                        : "bg-slate-500/15 hover:bg-slate-500/25"
+                                    }`}
                                   >
                                     {matchedEffect.emoji}
                                   </button>

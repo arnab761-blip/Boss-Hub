@@ -18,6 +18,14 @@
   --bg-bubble-other: rgba(255, 255, 255, 0.88);
   --bg-bubble-self: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
   --bubble-self-text: #ffffff;
+  --bubble-self-muted: rgba(255, 255, 255, 0.85);
+  --bubble-self-bar-active: #ffffff;
+  --bubble-self-bar-inactive: rgba(255, 255, 255, 0.35);
+  --bubble-self-chip: rgba(255, 255, 255, 0.22);
+  --bubble-self-chip-hover: rgba(255, 255, 255, 0.32);
+  --bubble-self-play-bg: #ffffff;
+  --bubble-self-play-fg: #2563eb;
+  --bubble-self-ring: rgba(255, 255, 255, 0.45);
   --text-primary: #0f172a;
   --text-secondary: #334155;
   --text-muted: #5b6b82;
@@ -49,6 +57,14 @@
   --bg-bubble-other: rgba(26, 36, 62, 0.86);
   --bg-bubble-self: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 58%, #ec4899 100%);
   --bubble-self-text: #ffffff;
+  --bubble-self-muted: rgba(255, 255, 255, 0.85);
+  --bubble-self-bar-active: #ffffff;
+  --bubble-self-bar-inactive: rgba(255, 255, 255, 0.35);
+  --bubble-self-chip: rgba(255, 255, 255, 0.22);
+  --bubble-self-chip-hover: rgba(255, 255, 255, 0.32);
+  --bubble-self-play-bg: #ffffff;
+  --bubble-self-play-fg: #4f46e5;
+  --bubble-self-ring: rgba(255, 255, 255, 0.45);
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
@@ -217,6 +233,14 @@
   --bg-bubble-other: rgba(39, 39, 42, 0.9);
   --bg-bubble-self: linear-gradient(135deg, #f4f4f5 0%, #d4d4d8 100%);
   --bubble-self-text: #09090b;
+  --bubble-self-muted: #3f3f46;
+  --bubble-self-bar-active: #18181b;
+  --bubble-self-bar-inactive: rgba(24, 24, 27, 0.24);
+  --bubble-self-chip: rgba(24, 24, 27, 0.12);
+  --bubble-self-chip-hover: rgba(24, 24, 27, 0.2);
+  --bubble-self-play-bg: #18181b;
+  --bubble-self-play-fg: #f4f4f5;
+  --bubble-self-ring: rgba(24, 24, 27, 0.25);
   --accent: #e4e4e7;
   --accent-hover: #ffffff;
   --accent-soft: rgba(255, 255, 255, 0.14);
@@ -253,13 +277,31 @@
 [data-interface="telegram"] .bubble-self {
   background: #effdde;
   color: #0f172a !important;
-  border: 1px solid rgba(74, 178, 86, 0.22);
+  border: 1px solid rgba(74, 178, 86, 0.26);
+  --bubble-self-text: #0f172a;
+  --bubble-self-muted: #4b6b4a;
+  --bubble-self-bar-active: #1d9a4a;
+  --bubble-self-bar-inactive: rgba(29, 154, 74, 0.26);
+  --bubble-self-chip: rgba(29, 154, 74, 0.14);
+  --bubble-self-chip-hover: rgba(29, 154, 74, 0.22);
+  --bubble-self-play-bg: #1d9a4a;
+  --bubble-self-play-fg: #ffffff;
+  --bubble-self-ring: rgba(29, 154, 74, 0.35);
 }
 
 .dark[data-interface="telegram"] .bubble-self {
   background: #2b5278;
   color: #f8fafc !important;
   border: 1px solid rgba(82, 136, 193, 0.35);
+  --bubble-self-text: #f8fafc;
+  --bubble-self-muted: rgba(226, 238, 252, 0.8);
+  --bubble-self-bar-active: #64b5f6;
+  --bubble-self-bar-inactive: rgba(255, 255, 255, 0.28);
+  --bubble-self-chip: rgba(255, 255, 255, 0.16);
+  --bubble-self-chip-hover: rgba(255, 255, 255, 0.26);
+  --bubble-self-play-bg: #52a4e8;
+  --bubble-self-play-fg: #ffffff;
+  --bubble-self-ring: rgba(100, 181, 246, 0.45);
 }
 
 /* WhatsApp Style */
@@ -284,13 +326,31 @@
 [data-interface="whatsapp"] .bubble-self {
   background: #d9fdd3;
   color: #111b21 !important;
-  border: 1px solid rgba(0, 168, 132, 0.22);
+  border: 1px solid rgba(0, 168, 132, 0.26);
+  --bubble-self-text: #111b21;
+  --bubble-self-muted: #4b6258;
+  --bubble-self-bar-active: #008069;
+  --bubble-self-bar-inactive: rgba(0, 128, 105, 0.26);
+  --bubble-self-chip: rgba(0, 128, 105, 0.14);
+  --bubble-self-chip-hover: rgba(0, 128, 105, 0.22);
+  --bubble-self-play-bg: #008069;
+  --bubble-self-play-fg: #ffffff;
+  --bubble-self-ring: rgba(0, 128, 105, 0.35);
 }
 
 .dark[data-interface="whatsapp"] .bubble-self {
   background: #005c4b;
   color: #e9edef !important;
   border: 1px solid rgba(0, 168, 132, 0.35);
+  --bubble-self-text: #e9edef;
+  --bubble-self-muted: rgba(233, 237, 239, 0.78);
+  --bubble-self-bar-active: #25d366;
+  --bubble-self-bar-inactive: rgba(255, 255, 255, 0.28);
+  --bubble-self-chip: rgba(255, 255, 255, 0.16);
+  --bubble-self-chip-hover: rgba(255, 255, 255, 0.26);
+  --bubble-self-play-bg: #00a884;
+  --bubble-self-play-fg: #0b141a;
+  --bubble-self-ring: rgba(37, 211, 102, 0.45);
 }
 
 /* Instagram DM Style */
@@ -313,6 +373,15 @@
 [data-interface="instagram"] .bubble-self {
   background: linear-gradient(135deg, #f58529 0%, #dd2a7b 48%, #8134af 100%);
   color: #ffffff !important;
+  --bubble-self-text: #ffffff;
+  --bubble-self-muted: rgba(255, 255, 255, 0.85);
+  --bubble-self-bar-active: #ffffff;
+  --bubble-self-bar-inactive: rgba(255, 255, 255, 0.35);
+  --bubble-self-chip: rgba(255, 255, 255, 0.22);
+  --bubble-self-chip-hover: rgba(255, 255, 255, 0.32);
+  --bubble-self-play-bg: #ffffff;
+  --bubble-self-play-fg: #dd2a7b;
+  --bubble-self-ring: rgba(255, 255, 255, 0.45);
 }
 
 /* Discord Style */
