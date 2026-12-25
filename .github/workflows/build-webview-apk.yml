@@ -1,0 +1,59 @@
+name: Build WebView APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-webview
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Generate Android project & sync Boss Hub icons
+        run: |
+          npx cap add android
+          npx cap sync android
+          # Inject RECORD_AUDIO permission for voice messages
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.RECORD_AUDIO" "$MANIFEST"; then
+            sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />|' "$MANIFEST"
+          fi
+          # Copy Boss Hub PNG launcher icons
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "android/app/src/main/res/$dir"
+            cp "../public/icon-192.png" "android/app/src/main/res/$dir/ic_launcher.png"
+            cp "../public/icon-192.png" "android/app/src/main/res/$dir/ic_launcher_round.png"
+            cp "../public/icon-maskable-512.png" "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Build Android WebView APK
+        working-directory: android-webview/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BossHub-WebView-APK
+          path: android-webview/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
