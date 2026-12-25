@@ -773,6 +773,9 @@ export default function App() {
 
   const viewKey = booting ? "booting" : !user ? "login" : "workspace";
 
+  const isMessenger = interfaceStyle === "messenger";
+  const isDiscord = interfaceStyle === "discord";
+
   return (
     <MotionConfig reducedMotion="user">
       <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
@@ -805,8 +808,50 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22, ease: SMOOTH_EASE }}
-            className="aura-canvas flex h-[100dvh] w-full overflow-hidden transition-colors duration-300 md:gap-3 md:p-3"
+            className={`aura-canvas flex h-[100dvh] w-full overflow-hidden transition-colors duration-300 ${
+              isMessenger ? "md:gap-3 md:p-3" : ""
+            }`}
           >
+            {/* Discord Server Rail (desktop only when Discord interface is active) */}
+            {isDiscord && (
+              <nav
+                aria-label="Discord workspace rail"
+                className="hidden h-full w-[68px] shrink-0 flex-col items-center gap-2.5 border-r border-black/10 bg-[#e3e5e8] py-3 dark:border-white/5 dark:bg-[#1e1f22] md:flex"
+              >
+                <div className="relative flex w-full items-center justify-center">
+                  <span className="absolute left-0 h-8 w-1 rounded-r-full bg-[#5865F2]" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5865F2] shadow-md transition hover:rounded-xl">
+                    <img src="/icon.svg" alt="Boss Hub" className="h-8 w-8" />
+                  </div>
+                </div>
+                <span className="h-[2px] w-8 rounded-full bg-slate-400/35" />
+                <button
+                  onClick={() => openModal("new-channel")}
+                  title="New Channel"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-emerald-600 shadow-xs transition-all hover:rounded-2xl hover:bg-emerald-500 hover:text-white dark:bg-[#313338] dark:text-emerald-400"
+                >
+                  <span className="text-xl font-bold leading-none">+</span>
+                </button>
+                <button
+                  onClick={() => openModal("vault")}
+                  title="File Vault"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-xs font-bold text-[#5865F2] shadow-xs transition-all hover:rounded-2xl hover:bg-[#5865F2] hover:text-white dark:bg-[#313338]"
+                >
+                  PDF
+                </button>
+                <button
+                  onClick={() => {
+                    setSettingsInitialTab("appearance");
+                    openModal("settings");
+                  }}
+                  title="Change Interface & Theme"
+                  className="mt-auto flex h-11 w-11 items-center justify-center rounded-full bg-white text-sm shadow-xs transition-all hover:rounded-2xl hover:bg-[#5865F2] hover:text-white dark:bg-[#313338]"
+                >
+                  🎨
+                </button>
+              </nav>
+            )}
+
             {/* Left Sidebar (hidden on small screens when viewing chat) */}
             <div className={`${showMobileChat ? "hidden md:flex" : "flex"} h-full w-full md:w-auto`}>
               <Sidebar
@@ -817,6 +862,7 @@ export default function App() {
                 onlineUsers={onlineUsers}
                 darkMode={darkMode}
                 connected={wsConnected}
+                interfaceStyle={interfaceStyle}
                 onSelectChannel={handleSelectChannel}
                 onOpenNewChannel={() => openModal("new-channel")}
                 onOpenSearch={() => openModal("search")}
@@ -894,6 +940,7 @@ export default function App() {
                       members={members}
                       onlineUsers={onlineUsers}
                       currentUser={user}
+                      interfaceStyle={interfaceStyle}
                       onChangeTab={setRightTab}
                       onClose={() => {
                         if (window.innerWidth < 1024 && window.history.state?.bhOverlay === "drawer") {

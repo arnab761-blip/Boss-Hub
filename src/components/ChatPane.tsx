@@ -391,43 +391,90 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
     );
   }
 
+  const isMessenger = interfaceStyle === "messenger";
+  const isWhatsApp = interfaceStyle === "whatsapp";
+  const isTelegram = interfaceStyle === "telegram";
+  const isInstagram = interfaceStyle === "instagram";
+  const isDiscord = interfaceStyle === "discord";
+
   return (
     <main
-      className="aura-chat-surface flex h-full min-w-0 flex-1 flex-col transition-colors duration-300 md:overflow-hidden md:rounded-3xl md:border md:border-[var(--border-color)] md:shadow-[var(--shadow-sm)]"
+      className={`aura-chat-surface flex h-full min-w-0 flex-1 flex-col transition-colors duration-300 ${
+        isMessenger
+          ? "md:overflow-hidden md:rounded-3xl md:border md:border-[var(--border-color)] md:shadow-[var(--shadow-sm)]"
+          : ""
+      }`}
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
-      {/* Top Messenger-style sticky chat header */}
-      <header className="aura-glass sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--border-color)] px-2.5 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] transition-colors duration-300 sm:gap-3 sm:px-4">
+      {/* Top Interface-specific sticky chat header */}
+      <header
+        className={`sticky top-0 z-10 flex items-center justify-between gap-2 border-b px-2.5 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] transition-colors duration-300 sm:gap-3 sm:px-4 ${
+          isWhatsApp
+            ? "border-transparent bg-[#008069] text-white shadow-sm dark:bg-[#202c33]"
+            : isDiscord
+              ? "border-black/10 bg-[#f2f3f5] dark:border-white/5 dark:bg-[#313338]"
+              : isInstagram
+                ? "border-slate-200/80 bg-white dark:border-zinc-800 dark:bg-black"
+                : isTelegram
+                  ? "border-slate-200/80 bg-white dark:border-[#1f2936] dark:bg-[#17212b]"
+                  : "aura-glass border-[var(--border-color)]"
+        }`}
+      >
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={onBackMobile}
             title="Back to Chats"
             aria-label="Back to Chats"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--accent)] transition-all duration-200 hover:bg-[var(--bg-hover)] active:scale-95 md:hidden"
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 active:scale-95 md:hidden ${
+              isWhatsApp
+                ? "text-white hover:bg-white/15"
+                : "text-[var(--accent)] hover:bg-[var(--bg-hover)]"
+            }`}
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
 
-          <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white sm:h-10 sm:w-10"
-            style={{ backgroundColor: channel.color || "#0084FF" }}
-          >
-            {channel.kind === "dm" ? (
-              <MessageCircle className="h-5 w-5" />
-            ) : (
-              <Hash className="h-5 w-5" />
-            )}
-          </div>
+          {isDiscord ? (
+            <Hash className="h-5 w-5 shrink-0 text-[var(--text-muted)]" />
+          ) : (
+            <div
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white sm:h-10 sm:w-10"
+              style={{ backgroundColor: channel.color || "#0084FF" }}
+            >
+              {channel.kind === "dm" ? (
+                <MessageCircle className="h-5 w-5" />
+              ) : (
+                <Hash className="h-5 w-5" />
+              )}
+            </div>
+          )}
 
-          <div className="min-w-0">
-            <h2 className="truncate text-[15px] font-bold text-[var(--text-primary)]">
-              {channel.name}
+          <div className={`min-w-0 ${isDiscord ? "flex items-center gap-2" : ""}`}>
+            <h2
+              className={`truncate text-[15px] font-bold ${
+                isWhatsApp ? "text-white" : "text-[var(--text-primary)]"
+              }`}
+            >
+              {isDiscord ? channel.slug || channel.name : channel.name}
             </h2>
-            <p className="truncate text-[11px] text-[var(--text-muted)]">
+            {isDiscord && (
+              <span className="hidden h-4 w-[1px] bg-slate-400/35 sm:inline-block" />
+            )}
+            <p
+              className={`truncate text-[11px] ${
+                isWhatsApp
+                  ? "text-white/80"
+                  : isDiscord
+                    ? "hidden text-[var(--text-muted)] sm:block"
+                    : "text-[var(--text-muted)]"
+              }`}
+            >
               {typingUsers.length > 0
                 ? `${typingUsers.join(", ")} typing...`
-                : channel.description || "Project chat & central file vault"}
+                : isWhatsApp
+                  ? "tap info for files & members"
+                  : channel.description || "Project chat & central file vault"}
             </p>
           </div>
         </div>
@@ -437,7 +484,11 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
             <button
               onClick={onOpenPinned}
               title="Pinned decisions"
-              className="hidden items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-1.5 text-xs font-semibold text-amber-600 transition hover:bg-amber-500/20 dark:text-amber-400 sm:inline-flex"
+              className={`hidden items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition sm:inline-flex ${
+                isWhatsApp
+                  ? "bg-white/20 text-white hover:bg-white/30"
+                  : "bg-amber-500/12 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
+              }`}
             >
               <Pin className="h-3.5 w-3.5" />
               {pinnedCount}
@@ -446,7 +497,11 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
           <button
             onClick={onToggleInfo}
             title="Files, Pins, Tasks & Members"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--accent)] transition-all duration-200 hover:scale-105 hover:bg-[var(--bg-hover)] active:scale-95"
+            className={`flex h-9 w-9 items-center justify-center rounded-full transition-all duration-200 hover:scale-105 active:scale-95 ${
+              isWhatsApp
+                ? "text-white hover:bg-white/15"
+                : "text-[var(--accent)] hover:bg-[var(--bg-hover)]"
+            }`}
           >
             <Info className="h-5 w-5" />
           </button>
@@ -983,8 +1038,20 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
         </AnimatePresence>
       </div>
 
-      {/* Composer */}
-      <div className="aura-glass border-t border-[var(--border-color)] px-2.5 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] transition-colors duration-300 sm:px-4 sm:py-2.5">
+      {/* Interface-specific Composer */}
+      <div
+        className={`px-2.5 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] transition-colors duration-300 sm:px-4 sm:py-2.5 ${
+          isWhatsApp
+            ? "bg-[#f0f2f5] dark:bg-[#202c33]"
+            : isDiscord
+              ? "bg-[#f2f3f5] pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:bg-[#313338]"
+              : isInstagram
+                ? "border-t border-slate-100 bg-white dark:border-zinc-900 dark:bg-black"
+                : isTelegram
+                  ? "border-t border-slate-200/80 bg-white dark:border-[#1f2936] dark:bg-[#17212b]"
+                  : "aura-glass border-t border-[var(--border-color)]"
+        }`}
+      >
         {/* Smooth collapsible Reply / Edit / Pending File bar */}
         <AnimatePresence>
           {(replyTo || editing || pendingFile) && (
@@ -1113,7 +1180,120 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
               <Send className="h-4 w-4" />
             </button>
           </div>
+        ) : isInstagram ? (
+          /* Instagram DM Signature Pill Capsule Composer */
+          <form
+            onSubmit={handleSubmit}
+            className="flex items-center gap-2 rounded-full border border-slate-300/90 bg-white px-2 py-1.5 shadow-xs dark:border-zinc-700 dark:bg-black"
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) setPendingFile(f);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              title="Attach PDF, image, video, or file"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white transition hover:scale-105 active:scale-95"
+            >
+              <Paperclip className="h-4 w-4" />
+            </button>
+
+            <textarea
+              rows={1}
+              value={text}
+              onChange={(e) => handleTextChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={pendingFile ? "Add a note..." : "Message..."}
+              className="max-h-24 min-w-0 flex-1 resize-none bg-transparent px-1 py-1 text-[16px] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none sm:text-sm"
+            />
+
+            {!text.trim() && !pendingFile && !editing ? (
+              <button
+                type="button"
+                onClick={startVoiceRecording}
+                disabled={uploading}
+                title="Record voice message"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] transition hover:bg-black/5 dark:hover:bg-white/10"
+              >
+                <Mic className="h-5 w-5" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={(!text.trim() && !pendingFile) || sending || uploading}
+                className="shrink-0 rounded-full px-3 py-1 text-sm font-bold text-[#0095f6] transition hover:opacity-80 disabled:opacity-40"
+              >
+                Send
+              </button>
+            )}
+          </form>
+        ) : isDiscord ? (
+          /* Discord Sharp Rounded-LG Composer */
+          <form
+            onSubmit={handleSubmit}
+            className="flex items-center gap-2 rounded-lg bg-[#ebedef] px-3 py-2 dark:bg-[#383a40]"
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) setPendingFile(f);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              title="Attach PDF, image, video, or file"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-500/25 text-[var(--text-primary)] transition hover:bg-[#5865F2] hover:text-white"
+            >
+              <Paperclip className="h-3.5 w-3.5" />
+            </button>
+
+            <textarea
+              rows={1}
+              value={text}
+              onChange={(e) => handleTextChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={
+                pendingFile
+                  ? "Add a note..."
+                  : `Message #${channel.slug || channel.name}`
+              }
+              className="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-0.5 text-[16px] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none sm:text-sm"
+            />
+
+            {!text.trim() && !pendingFile && !editing ? (
+              <button
+                type="button"
+                onClick={startVoiceRecording}
+                disabled={uploading}
+                title="Record voice message"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] transition hover:bg-black/10 hover:text-[var(--text-primary)] dark:hover:bg-white/10"
+              >
+                <Mic className="h-4.5 w-4.5" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={(!text.trim() && !pendingFile) || sending || uploading}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#5865F2] text-white transition hover:bg-[#4752C4] disabled:opacity-40"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            )}
+          </form>
         ) : (
+          /* Messenger / Telegram / WhatsApp Composer */
           <form onSubmit={handleSubmit} className="flex items-end gap-2">
             <input
               ref={fileInputRef}
@@ -1129,7 +1309,11 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title="Attach PDF, image, video, or file"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--accent)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--bg-hover)] active:scale-95"
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 active:scale-95 ${
+                isWhatsApp
+                  ? "text-slate-600 hover:bg-black/5 dark:text-[#8696a0] dark:hover:bg-white/10"
+                  : "bg-[var(--bg-subtle)] text-[var(--accent)] hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--bg-hover)]"
+              }`}
             >
               <Paperclip className="h-5 w-5" />
             </button>
@@ -1142,9 +1326,15 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
               placeholder={
                 pendingFile
                   ? "Add a note (optional)..."
-                  : `Message ${channel.name}...`
+                  : isWhatsApp
+                    ? "Type a message"
+                    : `Message ${channel.name}...`
               }
-              className="max-h-28 min-w-0 flex-1 resize-none rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-2.5 text-[16px] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all duration-200 focus:ring-2 focus:ring-[var(--accent)]/40 sm:text-sm"
+              className={`max-h-28 min-w-0 flex-1 resize-none px-3.5 py-2.5 text-[16px] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all duration-200 sm:text-sm ${
+                isWhatsApp
+                  ? "rounded-full bg-white shadow-xs dark:bg-[#2a3942]"
+                  : "rounded-2xl bg-[var(--bg-subtle)] focus:ring-2 focus:ring-[var(--accent)]/40"
+              }`}
             />
 
             {!text.trim() && !pendingFile && !editing ? (
@@ -1153,7 +1343,11 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                 onClick={startVoiceRecording}
                 disabled={uploading}
                 title="Record voice message"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--accent)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--accent-soft)] active:scale-95 disabled:opacity-40"
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-200 active:scale-95 disabled:opacity-40 ${
+                  isWhatsApp
+                    ? "bg-[#00a884] text-white shadow-sm hover:bg-[#008f70]"
+                    : "bg-[var(--bg-subtle)] text-[var(--accent)] hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--accent-soft)]"
+                }`}
               >
                 <Mic className="h-5 w-5" />
               </button>
@@ -1162,7 +1356,11 @@ export const ChatPane: React.FC<ChatPaneProps> = ({
                 type="submit"
                 disabled={(!text.trim() && !pendingFile) || sending || uploading}
                 title="Send"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:scale-100"
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-all duration-200 active:scale-95 disabled:opacity-40 ${
+                  isWhatsApp
+                    ? "bg-[#00a884] hover:bg-[#008f70]"
+                    : "bg-[var(--accent)] hover:-translate-y-0.5 hover:scale-105 hover:bg-[var(--accent-hover)]"
+                }`}
               >
                 <Send className="h-4 w-4" />
               </button>

@@ -19,6 +19,7 @@ import {
 import type { Channel, FileItem, Message, OnlineUser, TaskItem, User } from "../lib/api";
 import { SOURCE_META, formatBytes, formatFullDateTime } from "../lib/api";
 import { TAB_CONTENT } from "../lib/motion";
+import type { ChatInterfaceStyle } from "../lib/appearance";
 import { Avatar } from "./Avatar";
 
 export type RightTab = "files" | "pinned" | "tasks" | "members";
@@ -32,6 +33,7 @@ interface RightPanelProps {
   members: User[];
   onlineUsers: OnlineUser[];
   currentUser: User;
+  interfaceStyle?: ChatInterfaceStyle;
   onChangeTab: (tab: RightTab) => void;
   onClose: () => void;
   onPreviewFile: (file: FileItem) => void;
@@ -52,6 +54,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   members,
   onlineUsers,
   currentUser,
+  interfaceStyle = "messenger",
   onChangeTab,
   onClose,
   onPreviewFile,
@@ -97,8 +100,22 @@ export const RightPanel: React.FC<RightPanelProps> = ({
     }
   }
 
+  const isMessenger = interfaceStyle === "messenger";
+  const isDiscord = interfaceStyle === "discord";
+  const isWhatsApp = interfaceStyle === "whatsapp";
+
   return (
-    <aside className="aura-glass flex h-full w-full flex-col border-l border-[var(--border-color)] transition-colors duration-300 lg:w-[320px] lg:shrink-0 lg:overflow-hidden lg:rounded-3xl lg:border">
+    <aside
+      className={
+        isMessenger
+          ? "aura-glass flex h-full w-full flex-col border-l border-[var(--border-color)] transition-colors duration-300 lg:w-[320px] lg:shrink-0 lg:overflow-hidden lg:rounded-3xl lg:border"
+          : isDiscord
+            ? "flex h-full w-full flex-col border-l border-black/10 bg-[#f2f3f5] transition-colors duration-300 dark:border-white/5 dark:bg-[#2b2d31] lg:w-[300px] lg:shrink-0"
+            : isWhatsApp
+              ? "flex h-full w-full flex-col border-l border-slate-200 bg-white transition-colors duration-300 dark:border-[#222e35] dark:bg-[#111b21] lg:w-[320px] lg:shrink-0"
+              : "flex h-full w-full flex-col border-l border-slate-200/80 bg-white transition-colors duration-300 dark:border-zinc-800 dark:bg-[#0f1722] lg:w-[320px] lg:shrink-0"
+      }
+    >
       {/* Header */}
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-color)] bg-white/30 px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] backdrop-blur-md dark:bg-slate-900/30">
         <div className="min-w-0">
