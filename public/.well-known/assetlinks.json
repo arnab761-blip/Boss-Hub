@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.workers.bossingram.boss_hub.twa",
+      "sha256_cert_fingerprints": [
+        "8C:BC:C3:F2:D8:9C:2A:9D:03:DE:45:86:0D:79:80:92:71:B0:E2:6B:08:D5:21:C5:F1:15:14:01:E2:B5:63:E1"
+      ]
+    }
+  }
+]
